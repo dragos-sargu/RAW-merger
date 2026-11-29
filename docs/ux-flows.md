@@ -1,7 +1,8 @@
-# RAW Merger: user flows (draft for discussion)
+# RAW Merger: user flows (detailed spec)
 
-Status: draft, 2026-11-29. Built on the PoC results in [FINDINGS.md](FINDINGS.md) and the gaps in [RISKS.md](RISKS.md).
-Nothing here is built yet. Questions to settle are marked **Q**.
+Status: draft, 2026-11-29. The stories and acceptance criteria are in `requirements/` and the screen map in
+`screens.md`; this file is the step-by-step detail behind them. Built on [FINDINGS.md](FINDINGS.md) and
+[RISKS.md](RISKS.md). Nothing here is built yet. Questions to settle are marked **Q** and tracked as issues.
 
 ## The one-line promise
 

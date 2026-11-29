@@ -2,7 +2,8 @@
 
 A Mac app that frees iCloud Photos space by dropping the RAW half of RAW+JPEG pairs you don't plan to edit.
 
-Status: proof of concept. See [docs/FINDINGS.md](docs/FINDINGS.md) for what we know about how iCloud handles pairs.
+Status: proof of concept done; the app is being specified. Start with [docs/HANDOFF.md](docs/HANDOFF.md) and
+[CLAUDE.md](CLAUDE.md); how we work is in [docs/how-we-work.md](docs/how-we-work.md).
 
 ## Build
 
