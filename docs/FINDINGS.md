@@ -92,3 +92,26 @@ Takeaways:
 - For an edited RAW-only photo, the content editing input gives the rendered edit (cropped size and all).
 - The camera's own preview/JPEG often looks very different from Apple's render (e.g. a brighter, pinker sky).
   For pairs we keep the camera JPEG, which is what Photos already shows.
+
+## Render test (2026-11-29)
+
+New **Render test** tab, read-only: renders each photo in the album `RAW-merger Render Test` from each source
+(Apple's RAW engine via `CIRAWFilter`; the camera's own JPEG/HEIC, or the preview embedded in the RAW; Photos' render
+with edits) as HEIC 60/75/90 and JPEG 80/92, then shows size, % of the RAW and PSNR against the uncompressed render,
+plus side-by-side crops of the same region. `--render-samples` runs it headlessly on the conversion-probe samples.
+
+First run on 7 samples (Panasonic RW2 ~19.5 MB each):
+
+| Apple RAW render | Size | % of RAW | PSNR |
+|---|---|---|---|
+| HEIC 60 | 0.8-1.4 MB | 4-7% | 40-44 dB |
+| HEIC 75 | 1.2-1.9 MB | 6-10% | 42-46 dB |
+| HEIC 90 | 2.4-4.0 MB | 12-20% | 43-48 dB |
+| JPEG 80 | 2.0-3.5 MB | 10-17% | 41-46 dB |
+| JPEG 92 | 2.7-4.6 MB | 14-23% | 42-47 dB |
+
+HEIC 75 is about the size of JPEG 80 halved at similar quality, and it is what iPhones and Photos use natively.
+The embedded camera preview in RW2 files is only 1920x1440, so it is not a real alternative for RAW-only photos.
+
+**How Photos shows a pair:** it displays and exports the camera JPEG/HEIC unless "Use RAW as Original" is set
+(0 pairs here). Verified: Photos' own export of two pairs matched the camera file (48 dB), not a RAW render.

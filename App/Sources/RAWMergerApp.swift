@@ -27,18 +27,22 @@ enum LaunchArgs {
     static var p2MetaScan: Bool { CommandLine.arguments.contains("--p2-meta-scan") }
     static var p2ConvertProbe: Bool { CommandLine.arguments.contains("--p2-convert-probe") }
     static var p2Compare: Bool { CommandLine.arguments.contains("--p2-compare") }
+    static var renderSamples: Bool { CommandLine.arguments.contains("--render-samples") }
+    static var p2LibraryScope: Bool { CommandLine.arguments.contains("--p2-library-scope") }
 }
 
 @main
 struct RAWMergerApp: App {
     @StateObject private var inventory = InventoryModel(outputDir: LaunchArgs.outputDir)
     @StateObject private var lab = LabModel(outputDir: LaunchArgs.outputDir)
+    @StateObject private var renderLab = RenderLabModel(outputDir: LaunchArgs.outputDir)
 
     var body: some Scene {
         WindowGroup("RAW Merger") {
             TabView {
                 InventoryView(model: inventory, lab: lab).tabItem { Text("Inventory") }
                 LabView(model: lab).tabItem { Text("Test lab") }
+                RenderLabView(model: renderLab).tabItem { Text("Render test") }
             }
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
@@ -46,7 +50,12 @@ struct RAWMergerApp: App {
                     if LaunchArgs.p2MetaScan { Phase2.metaScan(outputDir: LaunchArgs.outputDir) }
                     if LaunchArgs.p2ConvertProbe { await Phase2.convertProbe(outputDir: LaunchArgs.outputDir) }
                     if LaunchArgs.p2Compare { Phase2.compare(outputDir: LaunchArgs.outputDir) }
-                    if LaunchArgs.p2MetaScan || LaunchArgs.p2ConvertProbe || LaunchArgs.p2Compare {
+                    if LaunchArgs.renderSamples {
+                        renderLab.useProbeSamples(outputDir: LaunchArgs.outputDir); await renderLab.renderAll()
+                        try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
+                    }
+                    if LaunchArgs.p2LibraryScope { LibraryScope.probe(outputDir: LaunchArgs.outputDir) }
+                    if LaunchArgs.p2MetaScan || LaunchArgs.p2ConvertProbe || LaunchArgs.p2Compare || LaunchArgs.p2LibraryScope {
                         try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
                     }
                     if let n = LaunchArgs.labDeleteCopies {

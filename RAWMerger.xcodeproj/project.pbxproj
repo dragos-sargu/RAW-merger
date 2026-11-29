@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1478D7697BC1106F4DDDCB5E /* RenderLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD66C6B8CE2E247ACDA220F /* RenderLab.swift */; };
+		43438FC798EB8769F2C1CF97 /* LibraryScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D35476AF1C63481BC7DCE6B /* LibraryScope.swift */; };
 		57817B91A9D27E2B3AAA9C66 /* Lab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32515D0B3AA9421AAE2AAAD2 /* Lab.swift */; };
 		5AA716795CD0E6F0A37506C8 /* Inventory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00B437D6072B2D027277135 /* Inventory.swift */; };
 		BBE7EBA64D65901D71EE05E7 /* PairBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C2D71271F9E875806B7D3F /* PairBrowser.swift */; };
@@ -19,6 +21,8 @@
 		32515D0B3AA9421AAE2AAAD2 /* Lab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lab.swift; sourceTree = "<group>"; };
 		5A3F1F5B0AEF9809E0196C7F /* Phase2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2.swift; sourceTree = "<group>"; };
 		6067EE7326696AD01DEFF31B /* RAWMergerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAWMergerApp.swift; sourceTree = "<group>"; };
+		9AD66C6B8CE2E247ACDA220F /* RenderLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderLab.swift; sourceTree = "<group>"; };
+		9D35476AF1C63481BC7DCE6B /* LibraryScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryScope.swift; sourceTree = "<group>"; };
 		B00B437D6072B2D027277135 /* Inventory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inventory.swift; sourceTree = "<group>"; };
 		BFE1514DA589FA3D9C1DAF65 /* RAWMerger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RAWMerger.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -29,9 +33,11 @@
 			children = (
 				B00B437D6072B2D027277135 /* Inventory.swift */,
 				32515D0B3AA9421AAE2AAAD2 /* Lab.swift */,
+				9D35476AF1C63481BC7DCE6B /* LibraryScope.swift */,
 				06C2D71271F9E875806B7D3F /* PairBrowser.swift */,
 				5A3F1F5B0AEF9809E0196C7F /* Phase2.swift */,
 				6067EE7326696AD01DEFF31B /* RAWMergerApp.swift */,
+				9AD66C6B8CE2E247ACDA220F /* RenderLab.swift */,
 			);
 			name = Sources;
 			path = App/Sources;
@@ -114,9 +120,11 @@
 			files = (
 				5AA716795CD0E6F0A37506C8 /* Inventory.swift in Sources */,
 				57817B91A9D27E2B3AAA9C66 /* Lab.swift in Sources */,
+				43438FC798EB8769F2C1CF97 /* LibraryScope.swift in Sources */,
 				BBE7EBA64D65901D71EE05E7 /* PairBrowser.swift in Sources */,
 				D0A55C0C98E5F43F25FCBE53 /* Phase2.swift in Sources */,
 				E019308BA9CF0CDF078E703D /* RAWMergerApp.swift in Sources */,
+				1478D7697BC1106F4DDDCB5E /* RenderLab.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

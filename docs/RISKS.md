@@ -15,7 +15,7 @@ Status: **[verified]** tested here, **[docs]** from Apple docs, **[hypothesis]**
 | Named people / faces | Partly, by Photos re-recognition | unknown | See below |
 | Edits (adjustments) | No. Edited pairs are skipped | 55 of 3,165 pairs (11 in the test batch) | Plan: flatten the edit into the new JPEG, opt-in |
 | Memories, Featured Photos, "Don't feature" | No API | unknown | Photos rebuilds Memories on its own; old Memories may lose a photo |
-| iCloud Shared Library membership | Unknown. New assets go to the personal library | unknown | **[hypothesis]** Need to check if Viorel uses a Shared Library |
+| iCloud Shared Library membership | **No.** PhotoKit creates new assets in the personal library and has no API to put them in the Shared Library | 55 of 2,911 pairs (1.0 GB of RAW; 48 from 2026, 7 from 2022). None were in the first test batch | **[verified]** count via the private `participatesInLibraryScope` flag. Plan: skip these by default; see below |
 | Original import date ("date added") | No. The copy's "date added" is the conversion day | all | Photos' "Recently Added" sort changes |
 | Live Photo / burst | Not applicable: pairs are stills | 0 | |
 
@@ -30,6 +30,16 @@ assigned only when Photos is confident the face matches that person's existing f
 
 Not verified yet: PhotoKit has no face API, and reading the Photos database needs Full Disk Access.
 
+### iCloud Shared Library
+
+Converting a Shared Library pair would move the photo out of the Shared Library: the copy lands in your personal
+library and the original (shared) asset is deleted, so the other participants lose it. Shared Library storage counts
+only against the iCloud storage of the person who created the Shared Library, so if that is not you, converting
+would *add* to your storage instead of freeing it. **[docs + hypothesis]**
+
+Plan: detect Shared Library pairs (private flag `participatesInLibraryScope`) and skip them by default. A later
+option could ask you to move the copy back with Photos' own "Move to Shared Library" command, which has no API.
+
 ## Risks of running the app
 
 - **Space is only freed after Recently Deleted is emptied.** Until then usage goes up by the JPEG size. No API for this step.
@@ -39,6 +49,7 @@ Not verified yet: PhotoKit has no face API, and reading the Photos database need
 - **Undocumented APIs.** File size (`fileSize` via KVC) and the Recently Deleted smart album subtype are private.
   They may break in a macOS update. Only reporting depends on them, not deletes.
 - **Lost metadata is permanent once Recently Deleted is emptied.** Anything in the tables above marked "No" is gone.
+- **Private flags.** Shared Library detection also uses a private PhotoKit property; if it stops working the app must skip conversion rather than guess.
 - **RAW-only conversion is a rendering choice.** The JPEG will not match what the camera would have produced.
 - **Camera JPEG vs RAW look.** For pairs we keep the camera JPEG, which can look quite different from Apple's RAW
   render (PSNR ~19-22 dB on two samples). Photos shows the JPEG for pairs unless "Use RAW as Original" is set, so
