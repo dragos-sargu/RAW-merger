@@ -1,6 +1,6 @@
 # 0005. Copies are Apple's RAW render, saved as HEIC quality 90
 
-- **Status:** Accepted · 2026-11-29
+- **Status:** Superseded by 0009 · 2026-11-29
 - **Area:** photos
 - **Spec:** `docs/FINDINGS.md` (Render test, Decision)
 

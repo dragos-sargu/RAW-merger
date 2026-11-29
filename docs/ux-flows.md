@@ -2,7 +2,7 @@
 
 Status: draft, 2026-11-29. The stories and acceptance criteria are in `requirements/` and the screen map in
 `screens.md`; this file is the step-by-step detail behind them. Built on [FINDINGS.md](FINDINGS.md) and
-[RISKS.md](RISKS.md). Nothing here is built yet. Questions to settle are marked **Q** and tracked as issues.
+[RISKS.md](RISKS.md). Nothing here is built yet. Questions marked **Q** were settled in the PRD review: see decisions 0008–0010.
 
 ## The one-line promise
 

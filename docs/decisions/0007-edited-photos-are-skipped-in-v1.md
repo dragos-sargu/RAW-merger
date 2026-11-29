@@ -1,6 +1,6 @@
 # 0007. Edited photos are skipped in the first version
 
-- **Status:** Proposed · 2026-11-29
+- **Status:** Accepted · 2026-11-30 (PR #12)
 - **Area:** photos
 
 ## Context

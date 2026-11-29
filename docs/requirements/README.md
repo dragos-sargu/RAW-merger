@@ -23,13 +23,14 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 
 | # | Story | Requirement | Build | Rests on |
 |---|---|---|---|---|
-| [S1](S01-see-what-raws-cost-me.md) | See what my RAWs cost me | Proposed | Planned | 0002, 0006, 0007 |
-| [S2](S02-pick-photos-to-convert.md) | Pick the photos to convert | Proposed | Planned | 0004, 0005 |
-| [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Proposed | Planned | 0004, 0005 |
-| [S4](S04-convert-a-batch.md) | Convert a batch | Proposed | Planned | 0003, 0004, 0005 |
-| [S5](S05-check-the-copies.md) | Check the copies | Proposed | Planned | 0004 |
-| [S6](S06-free-the-space.md) | Remove the originals and free the space | Proposed | Planned | 0003, 0004 |
-| [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Proposed | Planned | 0004 |
-| [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Proposed | Planned | 0005 |
+| [S1](S01-see-what-raws-cost-me.md) | See what my RAWs cost me | Accepted | Planned | 0002, 0006, 0007 |
+| [S2](S02-pick-photos-to-convert.md) | Pick the photos to convert | Accepted | Planned | 0004, 0009, 0010 |
+| [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Accepted | Planned | 0004, 0009, 0008, 0010 |
+| [S4](S04-convert-a-batch.md) | Convert a batch | Accepted | Planned | 0003, 0004, 0009, 0008, 0010 |
+| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Planned | 0004 |
+| [S6](S06-free-the-space.md) | Delete the originals and free the space | Accepted | Planned | 0003, 0004, 0010 |
+| [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Accepted | Planned | 0004, 0010 |
+| [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Planned | 0009 |
+| [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Planned | 0009 |
 
-Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Edited photos (0007) have no story yet: they are excluded.
+Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Accepted in the PRD review (PR #12, 2026-11-30). Edited photos (0007) have no story: they are excluded.

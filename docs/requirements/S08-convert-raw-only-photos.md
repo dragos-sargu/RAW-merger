@@ -1,7 +1,7 @@
 # S8. Convert RAW-only photos
 
-- **Requirement:** Proposed · **Build:** Planned
-- **Rests on:** 0005
+- **Requirement:** Accepted · **Build:** Planned
+- **Rests on:** 0009
 - **Screens:** M3, M5
 
 **When** I shot RAW-only and won't edit those photos, **I want** them turned into HEIC like pairs, **so that** I free that space too.

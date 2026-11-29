@@ -32,7 +32,7 @@ about older ones. Uses a Mac with Photos and iCloud Photos turned on, and an iCl
 2. **You stay in control.** The app proposes; you choose the batch and press every delete. No "convert everything".
 3. **Keep everything Photos knows about the photo** that an app can keep: date, place, favourite, albums, titles and
    keywords. Say plainly what can't be kept ([RISKS.md](../RISKS.md)).
-4. **Look as Photos would show it.** Conversion uses Apple's RAW rendering ([0005](../decisions/0005-apple-raw-render-as-heic-90.md)).
+4. **Look as Photos would show it.** Conversion uses Apple's RAW rendering ([0009](../decisions/0009-apple-render-quality-is-a-setting.md)).
 5. **Show the saving honestly.** Space is only freed after Recently Deleted is emptied; the app says so.
 
 ## In scope

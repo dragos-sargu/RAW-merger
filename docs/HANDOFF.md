@@ -26,7 +26,7 @@ export-delete-reimport attempt failed.
 | Why Photos re-links copies | Found: identical file content. Any change to the bytes avoids it ([FINDINGS.md](FINDINGS.md)) |
 | Metadata and albums | Date, location, favourite, hidden, albums: built and checked. Titles/captions/keywords via AppleScript: built, not yet run on a real copy |
 | Shared albums / Shared Library | Shared albums unaffected. 55 pairs in the Shared Library: to be skipped ([0006](decisions/0006-shared-library-photos-are-skipped.md)) |
-| Conversion format | Decided: Apple render, HEIC 90 ([0005](decisions/0005-apple-raw-render-as-heic-90.md)). Dry run only |
+| Conversion format | Decided: Apple render, HEIC, quality setting 90 by default ([0009](decisions/0009-apple-render-quality-is-a-setting.md)). Dry run only |
 | Full app | PRD (vision + requirements + screens) in review. Nothing built |
 
 Open checks: an end-to-end run of the HEIC path, named faces on converted photos, the next-day re-check of the

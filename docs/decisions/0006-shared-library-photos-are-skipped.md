@@ -1,6 +1,6 @@
 # 0006. Shared Library photos are skipped
 
-- **Status:** Proposed · 2026-11-29
+- **Status:** Accepted · 2026-11-30 (PR #12)
 - **Area:** photos, safety
 
 ## Context

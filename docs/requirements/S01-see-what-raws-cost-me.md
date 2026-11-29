@@ -1,6 +1,6 @@
 # S1. See what my RAWs cost me
 
-- **Requirement:** Proposed · **Build:** Planned
+- **Requirement:** Accepted · **Build:** Planned
 - **Rests on:** 0002, 0006, 0007
 - **Screens:** M1 Welcome, M2 Library
 
