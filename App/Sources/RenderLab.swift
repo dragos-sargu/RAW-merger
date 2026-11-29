@@ -108,12 +108,12 @@ final class RenderLabModel: ObservableObject {
         if let cam {
             let u = d.appendingPathComponent("camera." + (cam.originalFilename as NSString).pathExtension.lowercased())
             if (try? await Phase2.exportResource(cam, to: u)) != nil, let cg = Self.decode(u) {
-                sources.append(("camera", cg, Self.props(u))); notes.append("camera = the pair's own \(u.pathExtension.uppercased()), \(cg.width)x\(cg.height)")
+                sources.append(("camera", cg, Self.props(u))); notes.append("camera = the pair's own full-size \(u.pathExtension.uppercased()), \(cg.width)x\(cg.height)")
             }
         } else if let src = CGImageSourceCreateWithURL(rawURL as CFURL, nil),
                   let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
                                                                         kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) {
-            sources.append(("camera", cg, meta)); notes.append("camera = preview embedded in the RAW, \(cg.width)x\(cg.height)")
+            sources.append(("camera-preview", cg, meta)); notes.append("camera-preview = small JPEG preview the camera embeds in the RAW (no full-size camera JPEG exists for a RAW-only photo), \(cg.width)x\(cg.height)")
         } else { notes.append("no camera preview in the RAW") }
         // 3. Photos' rendered edit, when the photo has edits.
         if hasEdits, let u = await Phase2.editingInputURL(a), !(UTType(filenameExtension: u.pathExtension)?.conforms(to: .rawImage) ?? true),
