@@ -1,0 +1,29 @@
+name: RAWMerger
+options:
+  bundleIdPrefix: com.viorelrj
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  RAWMerger:
+    type: application
+    platform: macOS
+    sources:
+      - App/Sources
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: RAW Merger
+        LSApplicationCategoryType: public.app-category.photography
+        NSPhotoLibraryUsageDescription: RAW Merger reads your Photos library to find RAW+JPEG pairs and measure how much space the RAW halves use.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.viorelrj.RAWMerger
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: PJL5BFJD4G
+        ENABLE_HARDENED_RUNTIME: NO
+        GENERATE_INFOPLIST_FILE: NO
