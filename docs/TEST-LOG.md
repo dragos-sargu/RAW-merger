@@ -21,3 +21,11 @@ RAW bytes in the processed pairs: 3.54 GB.
 
 Conclusion: Photos links a new asset to an existing one by **file content (hash/fingerprint)**, not by name.
 A lossless metadata change is enough to break the link. Still to confirm after iCloud sync.
+
+| When (UTC) | Step | Result |
+|---|---|---|
+| 2026-11-29 ~12:00 | Cleanup: deleted the 254 identical-byte copies (incl. "name" probe) | all 253 checked originals still have their RAW |
+| 2026-11-29 ~12:05 | Step 1 redo: 252 copies with lossless XMP tag (+2 kept probe copies) = 254 | 254 JPEG-only, 0.83 GB |
+| 2026-11-29 ~12:12 | Re-check after 5 min | 0 of 254 got the RAW back |
+
+Expected after step 2 + emptying those items from Recently Deleted: about 645.7 + 0.83 - 4.37 ≈ 642.2 GB (a drop of ~3.5 GB).
