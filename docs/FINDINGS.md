@@ -115,3 +115,16 @@ The embedded camera preview in RW2 files is only 1920x1440, so it is not a real 
 
 **How Photos shows a pair:** it displays and exports the camera JPEG/HEIC unless "Use RAW as Original" is set
 (0 pairs here). Verified: Photos' own export of two pairs matched the camera file (48 dB), not a RAW render.
+
+## Decision: conversion format (2026-11-29)
+
+Viorel compared the variants in the Render test tab and chose **Apple's RAW render (`CIRAWFilter` defaults,
+Display P3) saved as HEIC quality 90**, for pairs as well as RAW-only photos. HEIC 100 was rejected: about the same
+size as the RAW. This is now the default (`Conversion.current` in `Lab.swift`); the old "keep camera JPEG + XMP tag"
+path stays available as `.keepCameraJPEG`.
+
+- New pixels mean a new file hash, so Photos cannot re-link the copy to its RAW (no XMP trick needed).
+- EXIF (date, camera, lens), GPS and TIFF data are copied from the RAW; orientation is baked into the pixels.
+- Dry run on the 7 samples (`--conversion-dryrun`, read-only): all rendered at full size, 0.6-5.3 MB each
+  (Panasonic RW2: 2.4-4.0 MB vs 19.5 MB RAW and 6.7 MB camera JPEG), date, camera and GPS present.
+- Edited photos are still skipped: Apple's RAW render ignores Photos edits.

@@ -28,6 +28,7 @@ enum LaunchArgs {
     static var p2ConvertProbe: Bool { CommandLine.arguments.contains("--p2-convert-probe") }
     static var p2Compare: Bool { CommandLine.arguments.contains("--p2-compare") }
     static var renderSelfTest: Bool { CommandLine.arguments.contains("--render-selftest") }
+    static var conversionDryRun: Bool { CommandLine.arguments.contains("--conversion-dryrun") }
     static var renderSamples: Bool { CommandLine.arguments.contains("--render-samples") }
     static var p2LibraryScope: Bool { CommandLine.arguments.contains("--p2-library-scope") }
 }
@@ -53,6 +54,20 @@ struct RAWMergerApp: App {
                     if LaunchArgs.p2Compare { Phase2.compare(outputDir: LaunchArgs.outputDir) }
                     if LaunchArgs.renderSamples {
                         renderLab.useProbeSamples(outputDir: LaunchArgs.outputDir); await renderLab.renderAll()
+                        try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
+                    }
+                    if LaunchArgs.conversionDryRun {
+                        // Read-only: renders the probe samples with the default conversion into reports/conversion-dryrun.
+                        let out = LaunchArgs.outputDir.appendingPathComponent("conversion-dryrun")
+                        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+                        var log: [String] = []
+                        for d in (try? FileManager.default.contentsOfDirectory(at: LaunchArgs.outputDir.appendingPathComponent("render-lab"), includingPropertiesForKeys: nil)) ?? [] {
+                            guard let raw = (try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil))?.first(where: { $0.lastPathComponent.hasPrefix("original.") }) else { continue }
+                            let dst = out.appendingPathComponent(d.lastPathComponent + ".HEIC")
+                            do { try Conversion.renderRAWFile(raw, quality: 0.9, to: dst); log.append("ok \(dst.lastPathComponent)") }
+                            catch { log.append("FAIL \(d.lastPathComponent): \(error.localizedDescription)") }
+                        }
+                        try? log.joined(separator: "\n").write(to: out.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
                         try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
                     }
                     if LaunchArgs.renderSelfTest {

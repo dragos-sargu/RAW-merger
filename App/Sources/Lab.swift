@@ -2,6 +2,7 @@ import Foundation
 import Photos
 import CoreLocation
 import ImageIO
+import CoreImage
 
 /// Step 2 experiment: replace a RAW+JPEG pair with a JPEG-only copy.
 /// Safety: only touches assets inside the album named `LabModel.albumName`.
@@ -79,7 +80,7 @@ final class LabModel: ObservableObject {
                     entry.newAssetResourceTypes = PHAssetResource.assetResources(for: new).map { "\($0.type.rawValue):\($0.uniformTypeIdentifier)" }
                 }
                 upsert(entry)
-                status = "Created JPEG-only copy of \(pair.jpeg.originalFilename)"
+                status = "Created single-photo copy of \(pair.jpeg.originalFilename)"
             } catch {
                 status = "Failed on \(pair.jpeg.originalFilename): \(error.localizedDescription)"
             }
@@ -109,12 +110,22 @@ final class LabModel: ObservableObject {
     private func makeJPEGOnlyCopy(_ pair: LabPair, changeBytes: Bool = false, changeName: Bool = false) async throws -> String {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let exported = dir.appendingPathComponent("export-" + pair.jpeg.originalFilename)
-        let ro = PHAssetResourceRequestOptions(); ro.isNetworkAccessAllowed = true
-        try await PHAssetResourceManager.default().writeData(for: pair.jpeg, toFile: exported, options: ro)
-        let name = changeName ? "RM_" + pair.jpeg.originalFilename : pair.jpeg.originalFilename
-        let tmp = dir.appendingPathComponent(name)
-        if changeBytes { try Self.rewriteWithNewHash(exported, to: tmp) } else { try FileManager.default.moveItem(at: exported, to: tmp) }
+        let name: String
+        let tmp: URL
+        switch Conversion.current {
+        case .appleRAWHEIC(let quality):
+            // Decided 2026-11-29: Apple's RAW render, HEIC. New pixels, so the hash is new by construction.
+            name = (pair.raw.originalFilename as NSString).deletingPathExtension + ".HEIC"
+            tmp = dir.appendingPathComponent(name)
+            try await Conversion.renderRAW(pair.raw, quality: quality, workDir: dir, to: tmp)
+        case .keepCameraJPEG:
+            let exported = dir.appendingPathComponent("export-" + pair.jpeg.originalFilename)
+            let ro = PHAssetResourceRequestOptions(); ro.isNetworkAccessAllowed = true
+            try await PHAssetResourceManager.default().writeData(for: pair.jpeg, toFile: exported, options: ro)
+            name = changeName ? "RM_" + pair.jpeg.originalFilename : pair.jpeg.originalFilename
+            tmp = dir.appendingPathComponent(name)
+            if changeBytes { try Self.rewriteWithNewHash(exported, to: tmp) } else { try FileManager.default.moveItem(at: exported, to: tmp) }
+        }
 
         let original = pair.asset
         let albums = PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
@@ -353,5 +364,34 @@ final class LabModel: ObservableObject {
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]; enc.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? enc.encode(log).write(to: logURL)
+    }
+}
+
+
+/// How a pair (or RAW-only photo) becomes a single lossy photo.
+enum Conversion {
+    case appleRAWHEIC(quality: Double)   // Apple's RAW engine (CIRAWFilter defaults), HEIC, RAW's EXIF/GPS copied
+    case keepCameraJPEG                  // the pair's own camera JPEG, made unique with a lossless XMP tag
+
+    /// Viorel's choice, 2026-11-29: Apple's RAW render at HEIC quality 90, for pairs and RAW-only photos.
+    static var current: Conversion = .appleRAWHEIC(quality: 0.9)
+
+    static func renderRAW(_ raw: PHAssetResource, quality: Double, workDir: URL, to out: URL) async throws {
+        let rawURL = workDir.appendingPathComponent("raw-" + raw.originalFilename)
+        try await Phase2.exportResource(raw, to: rawURL)
+        try renderRAWFile(rawURL, quality: quality, to: out)
+        try? FileManager.default.removeItem(at: rawURL)
+    }
+
+    static func renderRAWFile(_ rawURL: URL, quality: Double, to out: URL) throws {
+        guard let f = CIRAWFilter(imageURL: rawURL), let img = f.outputImage,
+              let cg = CIContext().createCGImage(img, from: img.extent, format: .RGBA8,
+                                                 colorSpace: CGColorSpace(name: CGColorSpace.displayP3)) else {
+            throw NSError(domain: "Conversion", code: 1, userInfo: [NSLocalizedDescriptionKey: "Core Image could not render this RAW"])
+        }
+        RenderLabModel.encode(cg, meta: RenderLabModel.props(rawURL), type: .heic, quality: quality, to: out)
+        guard FileManager.default.fileExists(atPath: out.path) else {
+            throw NSError(domain: "Conversion", code: 2, userInfo: [NSLocalizedDescriptionKey: "HEIC encode failed"])
+        }
     }
 }

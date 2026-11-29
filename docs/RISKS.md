@@ -51,6 +51,7 @@ option could ask you to move the copy back with Photos' own "Move to Shared Libr
 - **Lost metadata is permanent once Recently Deleted is emptied.** Anything in the tables above marked "No" is gone.
 - **Private flags.** Shared Library detection also uses a private PhotoKit property; if it stops working the app must skip conversion rather than guess.
 - **RAW-only conversion is a rendering choice.** The JPEG will not match what the camera would have produced.
+- **Pairs change look (decided).** With the Apple RAW HEIC default, a converted pair shows Apple's rendering instead of the camera JPEG Photos showed before, and the camera JPEG is gone once Recently Deleted is emptied.
 - **Camera JPEG vs RAW look.** For pairs we keep the camera JPEG, which can look quite different from Apple's RAW
   render (PSNR ~19-22 dB on two samples). Photos shows the JPEG for pairs unless "Use RAW as Original" is set, so
   for most pairs nothing visible changes. No pair in this library uses RAW as original (0 of 3,165).
