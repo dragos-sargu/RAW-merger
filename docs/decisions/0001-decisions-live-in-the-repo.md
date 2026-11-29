@@ -5,8 +5,8 @@
 
 ## Context
 
-The owner runs RaceWatch with a spec-driven setup (vision, glossary, one file per decision, stories with testable
-acceptance criteria, PR as the gate) and asked for the same setup here once the proof of concept was done.
+The owner asked for a spec-driven setup (vision, glossary, one file per decision, stories with testable
+acceptance criteria, PR as the gate) once the proof of concept was done.
 Claude's project memory is a short scratchpad that any session can rewrite, so it can't hold the truth.
 
 ## Decision
@@ -24,7 +24,7 @@ Claude's project memory is a short scratchpad that any session can rewrite, so i
 | Option | Why not |
 |---|---|
 | Claude's project memory as the record | Not versioned, not reviewed |
-| A single PRD document | Mixes what's settled with what isn't; RaceWatch's split (vision + stories + decisions) already works for the owner |
+| A single PRD document | Mixes what's settled with what isn't; the split into vision, stories and decisions keeps what's settled apart from what isn't |
 | Notion or a Claude Doc as the record | Not next to the code, not reviewable in the same PR |
 
 ## Consequences

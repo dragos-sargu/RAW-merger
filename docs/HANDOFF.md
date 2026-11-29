@@ -1,7 +1,7 @@
 # RAW Merger: handoff
 
-Written 2026-11-29 at the end of the proof of concept, when the project moved to the spec-driven setup used for
-RaceWatch (decision [0001](decisions/0001-decisions-live-in-the-repo.md)). Read this first, then `CLAUDE.md`,
+Written 2026-11-29 at the end of the proof of concept, when the project moved to a spec-driven setup
+(decision [0001](decisions/0001-decisions-live-in-the-repo.md)). Read this first, then `CLAUDE.md`,
 `docs/product/vision.md`, `docs/glossary.md` and `docs/decisions/README.md`. Where this file and a decision disagree,
 the decision wins.
 
@@ -52,7 +52,7 @@ test batch. All are GitHub issues.
 
 ## 5. Workflow
 
-Same loop as RaceWatch: idea → conflict check → grilling (`grilling` skill) → design critique
+The loop: idea → conflict check → grilling (`grilling` skill) → design critique
 (`design:design-critique`) → Proposed decision in a PR → owner merges → build in a separate PR. See `CLAUDE.md`.
 
 ## 6. Build and run
