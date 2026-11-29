@@ -59,3 +59,36 @@ Open questions the test answers:
 - [Apple Community: Deleting RAW files from RAW&JPEG pairs in Photos for Mac](https://discussions.apple.com/docs/DOC-11311)
 - [Apple Community: Photos says it's a duplicate on import but cannot find it](https://discussions.apple.com/thread/255273982)
 - [Apple Community: Batch delete RAW when there is an associated JPEG](https://discussions.apple.com/thread/255721130?page=1)
+
+## Phase 2: metadata, albums and RAW-to-JPEG (2026-11-29)
+
+All probes in this section were read-only on the library (`--p2-meta-scan`, `--p2-convert-probe`, `--p2-compare`).
+What doesn't carry over is tracked in [RISKS.md](RISKS.md).
+
+**Metadata.** Title, caption and keywords have no PhotoKit API, but Photos' AppleScript dictionary reads and writes
+them, and its media item `id` equals the PHAsset `localIdentifier`. Only 26 of 40,522 items have any of them, and
+no pair does. The copy step now copies them via AppleScript when present. **[verified read; write not yet run]**
+
+**Albums.** 194 of 3,165 pairs sit in at least one regular album; the copy step already adds the copy to each.
+There are 20+ shared albums (4,183 items), but none of their items share an ID with a library pair: shared album items
+are separate copies, so deleting a library original does not remove the photo from a shared album. PhotoKit also
+reports `canAddContent = false` for every shared album, so the app could not add to them anyway. **[verified]**
+
+**RAW to JPEG, for RAW-only photos.** 7 samples (4 unedited RAW-only: 3 Panasonic RW2, 1 DNG; 1 edited RW2; 2 pairs)
+rendered six ways and compared at 1024 px against Photos' own export (`export ... without using originals`):
+
+| Variant | Full resolution? | Match to Photos export (PSNR, unedited RAW-only) | Verdict |
+|---|---|---|---|
+| A. `requestImageDataAndOrientation`, current | Returns the RAW file itself for unedited RAW-only | n/a | Not a render |
+| B. `requestImage` at max size | **No**: 2 of 4 came back as the 1920 px camera preview | 19-51 dB | Unreliable |
+| C. Content editing input `fullSizeImageURL` | Returns the RAW for unedited; rendered JPEG with edits for edited | 40.7 dB (edited) | Good for edited photos |
+| D. `CIRAWFilter`, default settings, Display P3 | Yes | **47-51 dB** (visually identical) | **Best for unedited RAW-only** |
+| E. Embedded camera preview | No (1920 px, none in DNG) | 19-33 dB | No |
+| F. Photos AppleScript export | Yes, but sRGB and large files (~70% of the RAW size) | reference | Exact, but slow and large |
+
+Takeaways:
+- `CIRAWFilter` with default settings is Apple's RAW engine and matches what Photos shows, at about a quarter of the
+  RAW's size as JPEG q0.92, keeping EXIF and GPS. It ignores Photos edits.
+- For an edited RAW-only photo, the content editing input gives the rendered edit (cropped size and all).
+- The camera's own preview/JPEG often looks very different from Apple's render (e.g. a brighter, pinker sky).
+  For pairs we keep the camera JPEG, which is what Photos already shows.

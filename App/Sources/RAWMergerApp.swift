@@ -24,6 +24,9 @@ enum LaunchArgs {
     }
     static var labVerify: Bool { CommandLine.arguments.contains("--lab-verify") }
     static var labClearAlbum: Bool { CommandLine.arguments.contains("--lab-clear-album") }
+    static var p2MetaScan: Bool { CommandLine.arguments.contains("--p2-meta-scan") }
+    static var p2ConvertProbe: Bool { CommandLine.arguments.contains("--p2-convert-probe") }
+    static var p2Compare: Bool { CommandLine.arguments.contains("--p2-compare") }
 }
 
 @main
@@ -40,6 +43,12 @@ struct RAWMergerApp: App {
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
                     if LaunchArgs.autoScan { await inventory.scan() }
+                    if LaunchArgs.p2MetaScan { Phase2.metaScan(outputDir: LaunchArgs.outputDir) }
+                    if LaunchArgs.p2ConvertProbe { await Phase2.convertProbe(outputDir: LaunchArgs.outputDir) }
+                    if LaunchArgs.p2Compare { Phase2.compare(outputDir: LaunchArgs.outputDir) }
+                    if LaunchArgs.p2MetaScan || LaunchArgs.p2ConvertProbe || LaunchArgs.p2Compare {
+                        try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
+                    }
                     if let n = LaunchArgs.labDeleteCopies {
                         let msg = await lab.deleteRepairedCopies(limit: n == 0 ? nil : n)
                         try? msg.write(to: LaunchArgs.outputDir.appendingPathComponent("delete-result.txt"), atomically: true, encoding: .utf8)

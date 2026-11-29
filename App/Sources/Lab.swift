@@ -137,6 +137,7 @@ final class LabModel: ObservableObject {
             }
         }
         guard let newID else { throw NSError(domain: "Lab", code: 1, userInfo: [NSLocalizedDescriptionKey: "No placeholder"]) }
+        ScriptMetadata.copy(from: original.localIdentifier, to: newID)   // title, caption, keywords (no PhotoKit API)
         return newID
     }
 
