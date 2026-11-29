@@ -17,6 +17,11 @@ enum LaunchArgs {
     static var labStatus: Bool { CommandLine.arguments.contains("--lab-status") }
     static var labCopy: Bool { CommandLine.arguments.contains("--lab-copy") }
     static var labProbe: Bool { CommandLine.arguments.contains("--lab-probe") }
+    static var labDeleteCopies: Int? {
+        let a = CommandLine.arguments
+        guard let i = a.firstIndex(of: "--lab-delete-copies") else { return nil }
+        return i + 1 < a.count ? Int(a[i + 1]) ?? 0 : 0   // 0 = all
+    }
     static var labClearAlbum: Bool { CommandLine.arguments.contains("--lab-clear-album") }
 }
 
@@ -34,6 +39,10 @@ struct RAWMergerApp: App {
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
                     if LaunchArgs.autoScan { await inventory.scan() }
+                    if let n = LaunchArgs.labDeleteCopies {
+                        let msg = await lab.deleteRepairedCopies(limit: n == 0 ? nil : n)
+                        try? msg.write(to: LaunchArgs.outputDir.appendingPathComponent("delete-result.txt"), atomically: true, encoding: .utf8)
+                    }
                     if LaunchArgs.labProbe { await lab.runProbe() }
                     if LaunchArgs.labClearAlbum { await lab.clearAlbum() }
                     if LaunchArgs.labCopy { lab.refresh(); await lab.createJPEGCopies() }
@@ -102,7 +111,18 @@ struct LabView: View {
                 Button("2. Delete originals") { Task { await model.deleteOriginals() } }
                     .disabled(model.busy || !model.log.contains { $0.newID != nil && $0.originalDeletedAt == nil })
             }
-            Text(model.status)
+            GroupBox("Clean up the first round (copies that got their RAW back)") {
+                HStack {
+                    Button("Delete 1 copy and check its original") {
+                        Task { model.status = await model.deleteRepairedCopies(limit: 1); model.refresh() }
+                    }
+                    Button("Delete the remaining copies") {
+                        Task { model.status = await model.deleteRepairedCopies(limit: nil); model.refresh() }
+                    }
+                    Spacer()
+                }
+            }
+            Text(model.status).textSelection(.enabled)
             List(model.log) { e in
                 VStack(alignment: .leading) {
                     Text(e.rawFilename).bold()

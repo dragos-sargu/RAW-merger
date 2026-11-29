@@ -71,7 +71,7 @@ final class LabModel: ObservableObject {
         busy = true; defer { busy = false; refresh() }
         for pair in testPairs where !pair.hasEdits && !log.contains(where: { $0.originalID == pair.id && $0.newID != nil }) {
             do {
-                let newID = try await makeJPEGOnlyCopy(pair)
+                let newID = try await makeJPEGOnlyCopy(pair, changeBytes: true)
                 var entry = LabLogEntry(originalID: pair.id, newID: newID, rawFilename: pair.raw.originalFilename,
                                         rawBytes: ResourceInfo.size(pair.raw) ?? 0, jpegBytes: ResourceInfo.size(pair.jpeg) ?? 0,
                                         createdAt: Date())
@@ -169,6 +169,50 @@ final class LabModel: ObservableObject {
             }
             status = "Added \(assets.count) pairs to “\(Self.albumName)”."
         } catch { status = "Could not add to album: \(error.localizedDescription)" }
+    }
+
+    /// Cleanup after the first, failed round: deletes copies that got their RAW re-attached.
+    /// Only deletes assets this app created (IDs from lab-log.json / probe-log.json) that are now pairs.
+    /// `limit` lets us delete one first and check that its original is intact.
+    func deleteRepairedCopies(limit: Int?) async -> String {
+        let dir = logURL.deletingLastPathComponent()
+        struct Probe: Codable { let variant: String; let originalID: String; let newID: String }
+        let probes = (try? JSONDecoder().decode([Probe].self, from: Data(contentsOf: dir.appendingPathComponent("probe-log.json")))) ?? []
+        var candidates = log.compactMap { e in e.newID.map { (orig: e.originalID, copy: $0) } }
+        candidates += probes.map { (orig: $0.originalID, copy: $0.newID) }
+        // Keep only copies that are now pairs, i.e. Photos re-attached the RAW.
+        let repaired = candidates.filter { c in
+            guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [c.copy], options: nil).firstObject else { return false }
+            return PHAssetResource.assetResources(for: a).contains { $0.type == .alternatePhoto && ResourceInfo.isRAW($0) }
+        }
+        let batch = limit.map { Array(repaired.prefix($0)) } ?? repaired
+        guard !batch.isEmpty else { return "nothing to delete" }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: batch.map(\.copy), options: nil)
+        do {
+            try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets(assets) }
+        } catch { return "delete failed: \(error.localizedDescription)" }
+        let deleted = Set(batch.map(\.copy))
+        for i in log.indices where log[i].newID.map(deleted.contains) == true {
+            log[i].newID = nil; log[i].createdAt = nil; log[i].newAssetResourceTypes = []
+            log[i].note = "first copy had identical bytes, RAW re-attached, deleted"
+        }
+        // Record the good probe copies so the redo skips their originals.
+        for p in probes where !deleted.contains(p.newID) && !log.contains(where: { $0.originalID == p.originalID && $0.newID != nil }) {
+            if let i = log.firstIndex(where: { $0.originalID == p.originalID }) {
+                log[i].newID = p.newID; log[i].createdAt = Date(); log[i].note = "probe copy (\(p.variant)), kept"
+            }
+        }
+        saveLog()
+        // Check the originals still hold their RAW.
+        let originals = PHAsset.fetchAssets(withLocalIdentifiers: batch.map(\.orig), options: nil)
+        var intact = 0
+        originals.enumerateObjects { a, _, _ in
+            if PHAssetResource.assetResources(for: a).contains(where: ResourceInfo.isRAW) { intact += 1 }
+        }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let result = "deleted \(batch.count) copies; originals found \(originals.count), with RAW intact \(intact)"
+        try? result.write(to: dir.appendingPathComponent("delete-result.txt"), atomically: true, encoding: .utf8)
+        return result
     }
 
     /// Probe: which change stops Photos from re-attaching the RAW to a JPEG-only copy?
