@@ -14,6 +14,8 @@ enum LaunchArgs {
         return base.appendingPathComponent("RAW-merger/reports")
     }
     static var autoScan: Bool { CommandLine.arguments.contains("--scan") }
+    static var labStatus: Bool { CommandLine.arguments.contains("--lab-status") }
+    static var labCopy: Bool { CommandLine.arguments.contains("--lab-copy") }
 }
 
 @main
@@ -28,7 +30,11 @@ struct RAWMergerApp: App {
                 LabView(model: lab).tabItem { Text("Test lab") }
             }
                 .frame(minWidth: 820, minHeight: 560)
-                .task { if LaunchArgs.autoScan { await inventory.scan() } }
+                .task {
+                    if LaunchArgs.autoScan { await inventory.scan() }
+                    if LaunchArgs.labCopy { lab.refresh(); await lab.createJPEGCopies() }
+                    if LaunchArgs.labStatus || LaunchArgs.labCopy { lab.refresh(); lab.writeStatus() }
+                }
         }
     }
 }

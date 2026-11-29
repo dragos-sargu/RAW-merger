@@ -136,6 +136,27 @@ final class LabModel: ObservableObject {
         return newID
     }
 
+    /// Writes what is in the test album, with each item's resources, for inspection.
+    func writeStatus() {
+        struct Item: Codable { let id: String; let created: Date?; let resources: [String]; let isPair: Bool; let hasEdits: Bool }
+        var items: [Item] = []
+        for p in testPairs {
+            items.append(Item(id: p.id, created: p.asset.creationDate, resources: Self.describe(p.asset), isPair: true, hasEdits: p.hasEdits))
+        }
+        for a in jpegOnly {
+            items.append(Item(id: a.localIdentifier, created: a.creationDate, resources: Self.describe(a), isPair: false, hasEdits: false))
+        }
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]; enc.dateEncodingStrategy = .iso8601
+        try? enc.encode(["status": status]).write(to: logURL.deletingLastPathComponent().appendingPathComponent("lab-status-msg.json"))
+        try? enc.encode(items).write(to: logURL.deletingLastPathComponent().appendingPathComponent("lab-status.json"))
+    }
+
+    static func describe(_ a: PHAsset) -> [String] {
+        PHAssetResource.assetResources(for: a).map {
+            "type=\($0.type.rawValue) \($0.originalFilename) \($0.uniformTypeIdentifier) \(ResourceInfo.size($0) ?? -1)B"
+        }
+    }
+
     private func upsert(_ e: LabLogEntry) {
         if let i = log.firstIndex(where: { $0.originalID == e.originalID }) { log[i] = e } else { log.append(e) }
         saveLog()
