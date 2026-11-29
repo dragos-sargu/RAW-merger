@@ -35,7 +35,7 @@ struct RenderResult: Codable, Identifiable {
 @MainActor
 final class RenderLabModel: ObservableObject {
     static let albumName = "RAW-merger Render Test"
-    static let formats: [(String, Double)] = [("heic", 0.6), ("heic", 0.75), ("heic", 0.9), ("jpeg", 0.8), ("jpeg", 0.92)]
+    static let formats: [(String, Double)] = [("heic", 0.6), ("heic", 0.75), ("heic", 0.9), ("heic", 1.0), ("jpeg", 0.8), ("jpeg", 0.92)]
 
     @Published var assets: [PHAsset] = []
     @Published var results: [RenderResult] = []
@@ -197,23 +197,101 @@ final class RenderLabModel: ObservableObject {
     func save() { Phase2.write(results, to: resultsURL) }
 }
 
+// MARK: - Compare state
+
+/// Everything the comparison view shows lives here, so every control change goes through one `reload()`.
+@MainActor
+final class RenderCompare: ObservableObject {
+    @Published private(set) var result: RenderResult?
+    @Published private(set) var shown: [String] = []          // variant files, in table order
+    @Published private(set) var center = CGPoint(x: 0.5, y: 0.5)
+    @Published private(set) var zoom = 1.0
+    @Published private(set) var crops: [String: CGImage] = [:]
+    @Published private(set) var overview: CGImage?
+    @Published private(set) var loading = false
+    @Published private(set) var cropFraction = CGSize(width: 0.1, height: 0.1)   // crop size as a fraction of the image
+
+    static let cropPixels = 300
+    private var dir: URL?
+    private var task: Task<Void, Never>?
+
+    func select(_ r: RenderResult?, dir: URL) {
+        result = r; self.dir = dir.appendingPathComponent(r?.name ?? "")
+        center = CGPoint(x: 0.5, y: 0.5)
+        let defaults = r?.variants.filter { $0.quality == 0.75 || ($0.format == "jpeg" && $0.quality == 0.92) }.map(\.file) ?? []
+        shown = defaults.isEmpty ? Array((r?.variants.map(\.file) ?? []).prefix(4)) : defaults
+        overview = nil; crops = [:]
+        loadOverview()
+        reload()
+    }
+
+    func isShown(_ file: String) -> Bool { shown.contains(file) }
+    func setShown(_ file: String, _ on: Bool) {
+        guard let r = result else { return }
+        var set = Set(shown); if on { set.insert(file) } else { set.remove(file) }
+        shown = r.variants.map(\.file).filter(set.contains)
+        reload()
+    }
+    func setCenter(_ p: CGPoint) { center = CGPoint(x: min(max(p.x, 0), 1), y: min(max(p.y, 0), 1)); reload() }
+    func setZoom(_ z: Double) { zoom = z; reload() }
+
+    private func loadOverview() {
+        guard let r = result, let dir,
+              let v = r.variants.first(where: { $0.source == "apple-raw" }) ?? r.variants.first else { return }
+        let u = dir.appendingPathComponent(v.file)
+        if let s = CGImageSourceCreateWithURL(u as CFURL, nil) {
+            overview = CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                  kCGImageSourceCreateThumbnailWithTransform: true,
+                                                                  kCGImageSourceThumbnailMaxPixelSize: 900] as CFDictionary)
+        }
+    }
+
+    /// Crops the same region (same fraction of the frame) from every shown variant, so renders of different
+    /// resolutions line up. At 100% the crop is 300 px of the largest render.
+    func reload() {
+        guard let r = result, let dir else { return }
+        task?.cancel()
+        let files = shown, c = center, z = zoom
+        let maxW = r.variants.map(\.width).max() ?? 1
+        let ref = r.variants.first { $0.width == maxW }
+        let side = Double(Self.cropPixels) / z
+        cropFraction = CGSize(width: side / Double(maxW), height: side / Double(max(ref?.height ?? 1, 1)))
+        loading = true
+        task = Task.detached(priority: .userInitiated) { [weak self] in
+            var out: [String: CGImage] = [:]
+            for f in files {
+                if Task.isCancelled { return }
+                if let crop = Self.crop(dir.appendingPathComponent(f), center: c, side: side, maxW: maxW) { out[f] = crop }
+            }
+            if Task.isCancelled { return }
+            let result = out
+            await MainActor.run { [weak self] in self?.crops = result; self?.loading = false }
+        }
+    }
+
+    nonisolated static func crop(_ url: URL, center c: CGPoint, side: Double, maxW: Int) -> CGImage? {
+        guard let cg = RenderLabModel.decode(url) else { return nil }
+        let s = max(Int(side * Double(cg.width) / Double(maxW)), 8)
+        let x = min(max(Int(c.x * Double(cg.width)) - s / 2, 0), max(cg.width - s, 0))
+        let y = min(max(Int(c.y * Double(cg.height)) - s / 2, 0), max(cg.height - s, 0))
+        return cg.cropping(to: CGRect(x: x, y: y, width: s, height: s))
+    }
+
+    /// Waits for the current reload; used by the headless self-test.
+    func settle() async { await task?.value }
+}
+
 // MARK: - UI
 
 struct RenderLabView: View {
     @ObservedObject var model: RenderLabModel
+    @StateObject private var cmp = RenderCompare()
     @State private var selected: String?
-    @State private var shown: Set<String> = []
-    @State private var center = CGPoint(x: 0.5, y: 0.5)   // crop center, as a fraction of the image
-    @State private var zoom = 1.0
-    @State private var crops: [String: NSImage] = [:]
-    @State private var overview: NSImage?
-
-    var current: RenderResult? { model.results.first { $0.assetID == selected } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Render test").font(.title2.bold())
-            Text("Read-only. Renders every photo in the album “\(RenderLabModel.albumName)” from each source (Apple's RAW engine, the camera's own JPEG or preview, Photos' edit) as HEIC and JPEG at several qualities. Click the overview to move the crop.")
+            Text("Read-only. Renders every photo in the album “\(RenderLabModel.albumName)” from each source as HEIC and JPEG at several qualities. Click anywhere on the overview to choose the spot to compare.")
                 .foregroundStyle(.secondary)
             HStack {
                 Button("Refresh") { model.refresh() }
@@ -228,98 +306,151 @@ struct RenderLabView: View {
                         Text("\(r.kind)\(r.hasEdits ? ", edited" : ""), RAW \(r.rawBytes.formattedBytes)").font(.caption).foregroundStyle(.secondary)
                     }.tag(r.assetID)
                 }.frame(minWidth: 200, maxWidth: 260)
-                if let r = current { detail(r) } else { Text("Pick a rendered photo").frame(maxWidth: .infinity, maxHeight: .infinity) }
+                if let r = cmp.result { CompareDetail(cmp: cmp, r: r) }
+                else { Text("Pick a rendered photo").frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
         }
         .padding(20)
         .onAppear { model.refresh() }
-        .onChange(of: selected) { _, _ in
-            guard let r = current else { return }
-            shown = Set(r.variants.filter { $0.quality == 0.75 || ($0.format == "jpeg" && $0.quality == 0.92) }.map(\.file))
-            center = CGPoint(x: 0.5, y: 0.5); loadOverview(r); reloadCrops(r)
+        .onChange(of: selected) { _, id in cmp.select(model.results.first { $0.assetID == id }, dir: model.root) }
+        .onChange(of: model.results.count) { _, _ in
+            if let id = selected { cmp.select(model.results.first { $0.assetID == id }, dir: model.root) }
         }
     }
+}
 
-    @ViewBuilder func detail(_ r: RenderResult) -> some View {
+struct CompareDetail: View {
+    @ObservedObject var cmp: RenderCompare
+    let r: RenderResult
+    private let overviewWidth: CGFloat = 340
+
+    var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 16) {
-                    if let overview {
-                        GeometryReader { g in
-                            Image(nsImage: overview).resizable().scaledToFit()
-                                .overlay(alignment: .topLeading) {
-                                    Rectangle().stroke(.red, lineWidth: 2)
-                                        .frame(width: 24, height: 24)
-                                        .offset(x: center.x * g.size.width - 12, y: center.y * g.size.height - 12)
-                                }
-                                .onTapGesture { p in
-                                    center = CGPoint(x: p.x / g.size.width, y: p.y / g.size.height); reloadCrops(r)
-                                }
-                        }
-                        .aspectRatio(overview.size.width / max(overview.size.height, 1), contentMode: .fit)
-                        .frame(width: 320)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
+                    overview
+                    VStack(alignment: .leading, spacing: 6) {
                         ForEach(r.notes, id: \.self) { Text($0).font(.caption) }
-                        Picker("Zoom", selection: $zoom) { Text("100%").tag(1.0); Text("200%").tag(2.0) }
-                            .pickerStyle(.segmented).frame(width: 180).onChange(of: zoom) { _, _ in reloadCrops(r) }
-                    }
-                }
-                Table(r.variants) {
-                    TableColumn("Show") { v in
-                        Toggle("", isOn: Binding(get: { shown.contains(v.file) },
-                                                 set: { on in if on { shown.insert(v.file) } else { shown.remove(v.file) }; reloadCrops(r) }))
-                    }.width(40)
-                    TableColumn("Variant") { Text($0.label) }
-                    TableColumn("Size") { Text($0.bytes.formattedBytes) }
-                    TableColumn("% of RAW") { v in Text(String(format: "%.0f%%", 100 * Double(v.bytes) / Double(max(r.rawBytes, 1)))) }
-                    TableColumn("Pixels") { Text("\($0.width)×\($0.height)") }
-                    TableColumn("Quality (PSNR)") { v in Text(v.psnr.map { String(format: "%.1f dB", $0) } ?? "–") }
-                }.frame(height: 360)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 8)], spacing: 8) {
-                    ForEach(r.variants.filter { shown.contains($0.file) }) { v in
-                        VStack(alignment: .leading, spacing: 2) {
-                            if let img = crops[v.file] { Image(nsImage: img).interpolation(.none).resizable().frame(width: 300, height: 300) }
-                            else { Rectangle().fill(.quaternary).frame(width: 300, height: 300) }
-                            Text(v.label).font(.caption.bold())
-                            Text(v.bytes.formattedBytes).font(.caption).foregroundStyle(.secondary)
+                        HStack {
+                            Text("Zoom")
+                            Button("100%") { cmp.setZoom(1) }.buttonStyle(.bordered).tint(cmp.zoom == 1 ? .accentColor : nil)
+                            Button("200%") { cmp.setZoom(2) }.buttonStyle(.bordered).tint(cmp.zoom == 2 ? .accentColor : nil)
+                            Button("400%") { cmp.setZoom(4) }.buttonStyle(.bordered).tint(cmp.zoom == 4 ? .accentColor : nil)
                         }
+                        Text(String(format: "Spot: %.0f%% across, %.0f%% down", cmp.center.x * 100, cmp.center.y * 100))
+                            .font(.caption).foregroundStyle(.secondary)
+                        if cmp.loading { ProgressView().controlSize(.small) }
                     }
                 }
-            }.padding(.leading, 8)
+                variantList
+                crops
+            }.padding(.leading, 8).padding(.bottom, 20)
         }
     }
 
-    func loadOverview(_ r: RenderResult) {
-        guard let v = r.variants.first(where: { $0.source == "apple-raw" }) ?? r.variants.first else { overview = nil; return }
-        let u = model.dir(for: r).appendingPathComponent(v.file)
-        if let s = CGImageSourceCreateWithURL(u as CFURL, nil),
-           let cg = CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                                               kCGImageSourceCreateThumbnailWithTransform: true,
-                                                               kCGImageSourceThumbnailMaxPixelSize: 800] as CFDictionary) {
-            overview = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    var overview: some View {
+        Group {
+            if let img = cmp.overview {
+                let h = overviewWidth * CGFloat(img.height) / CGFloat(max(img.width, 1))
+                ZStack(alignment: .topLeading) {
+                    Image(decorative: img, scale: 1).resizable().frame(width: overviewWidth, height: h)
+                    Rectangle().stroke(Color.red, lineWidth: 2)
+                        .frame(width: max(overviewWidth * cmp.cropFraction.width, 6), height: max(h * cmp.cropFraction.height, 6))
+                        .position(x: cmp.center.x * overviewWidth, y: cmp.center.y * h)
+                        .allowsHitTesting(false)
+                }
+                .frame(width: overviewWidth, height: h)
+                .contentShape(Rectangle())
+                .gesture(SpatialTapGesture(coordinateSpace: .local).onEnded { v in
+                    cmp.setCenter(CGPoint(x: v.location.x / overviewWidth, y: v.location.y / h))
+                })
+            } else {
+                Rectangle().fill(.quaternary).frame(width: overviewWidth, height: overviewWidth * 0.75)
+            }
         }
     }
 
-    /// Crops the same region (by fraction of the image) from each shown variant, so different resolutions line up.
-    func reloadCrops(_ r: RenderResult) {
-        let dir = model.dir(for: r), c = center, z = zoom
-        let files = r.variants.filter { shown.contains($0.file) }.map(\.file)
-        let maxW = r.variants.map(\.width).max() ?? 1
-        Task.detached {
-            var out: [String: NSImage] = [:]
-            for f in files {
-                guard let cg = RenderLabModel.decode(dir.appendingPathComponent(f)) else { continue }
-                // Same field of view for every variant: 300 px at 100% on the largest render.
-                let side = Int(300.0 / z * Double(cg.width) / Double(maxW))
-                let x = min(max(Int(c.x * Double(cg.width)) - side / 2, 0), cg.width - side)
-                let y = min(max(Int(c.y * Double(cg.height)) - side / 2, 0), cg.height - side)
-                if let crop = cg.cropping(to: CGRect(x: x, y: y, width: side, height: side)) {
-                    out[f] = NSImage(cgImage: crop, size: NSSize(width: side, height: side))
+    var variantList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("Show").frame(width: 44, alignment: .leading)
+                Text("Variant").frame(width: 190, alignment: .leading)
+                Text("Size").frame(width: 80, alignment: .trailing)
+                Text("% of RAW").frame(width: 70, alignment: .trailing)
+                Text("Pixels").frame(width: 100, alignment: .trailing)
+                Text("Quality").frame(width: 80, alignment: .trailing)
+            }.font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(r.variants) { v in
+                HStack {
+                    Toggle("", isOn: Binding(get: { cmp.isShown(v.file) }, set: { cmp.setShown(v.file, $0) }))
+                        .labelsHidden().toggleStyle(.checkbox).frame(width: 44, alignment: .leading)
+                    Text(v.label).frame(width: 190, alignment: .leading)
+                    Text(v.bytes.formattedBytes).frame(width: 80, alignment: .trailing)
+                    Text(String(format: "%.0f%%", 100 * Double(v.bytes) / Double(max(r.rawBytes, 1)))).frame(width: 70, alignment: .trailing)
+                    Text("\(v.width)×\(v.height)").frame(width: 100, alignment: .trailing)
+                    Text(v.psnr.map { String(format: "%.1f dB", $0) } ?? "–").frame(width: 80, alignment: .trailing)
+                }.font(.callout.monospacedDigit())
+            }
+            Text("Quality = PSNR against the uncompressed render of the same source. Above ~45 dB differences are hard to see.")
+                .font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+        }
+    }
+
+    var crops: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 310), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
+            ForEach(cmp.shown, id: \.self) { f in
+                let v = r.variants.first { $0.file == f }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let img = cmp.crops[f] {
+                        Image(decorative: img, scale: 1).interpolation(.none).resizable().frame(width: 300, height: 300)
+                    } else {
+                        Rectangle().fill(.quaternary).frame(width: 300, height: 300)
+                    }
+                    Text(v?.label ?? f).font(.caption.bold())
+                    Text(v.map { $0.bytes.formattedBytes } ?? "").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            let result = out
-            await MainActor.run { crops = result }
         }
+    }
+}
+
+// MARK: - Headless self-test (no screen capture needed)
+
+enum RenderCompareSelfTest {
+    /// Drives RenderCompare the way the buttons do and writes the crops to render-lab/_selftest/.
+    @MainActor static func run(model: RenderLabModel) async -> String {
+        guard let r = model.results.first(where: { $0.kind == "raw-only" }) ?? model.results.first else { return "no results" }
+        let cmp = RenderCompare()
+        let out = model.root.appendingPathComponent("_selftest")
+        try? FileManager.default.removeItem(at: out)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        var log: [String] = ["photo \(r.name), \(r.variants.count) variants"]
+        func snap(_ tag: String) async -> [String: Data] {
+            await cmp.settle()
+            var hashes: [String: Data] = [:]
+            for f in cmp.shown {
+                guard let c = cmp.crops[f] else { log.append("\(tag): \(f) MISSING crop"); continue }
+                let u = out.appendingPathComponent("\(tag)_\(f).png")
+                if let d = CGImageDestinationCreateWithURL(u as CFURL, UTType.png.identifier as CFString, 1, nil) { CGImageDestinationAddImage(d, c, nil); CGImageDestinationFinalize(d) }
+                hashes[f] = (try? Data(contentsOf: u)) ?? Data()
+            }
+            log.append("\(tag): shown=\(cmp.shown.count) crops=\(cmp.crops.count) center=\(cmp.center) zoom=\(cmp.zoom) sizes=\(cmp.crops.values.map { "\($0.width)" }.sorted().joined(separator: ","))")
+            return hashes
+        }
+        cmp.select(r, dir: model.root)
+        let a = await snap("1_default")
+        cmp.setCenter(CGPoint(x: 0.2, y: 0.7))
+        let b = await snap("2_moved")
+        cmp.setZoom(2)
+        let c = await snap("3_zoom200")
+        let extra = r.variants.map(\.file).first { !cmp.isShown($0) }
+        if let extra { cmp.setShown(extra, true) }
+        _ = await snap("4_added")
+        log.append("move changed crops: \(a.keys.allSatisfy { a[$0] != b[$0] })")
+        log.append("zoom changed crops: \(b.keys.allSatisfy { b[$0] != c[$0] })")
+        log.append("added variant shown: \(extra.map { cmp.crops[$0] != nil } ?? false)")
+        let text = log.joined(separator: "\n")
+        try? text.write(to: out.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
+        return text
     }
 }

@@ -27,6 +27,7 @@ enum LaunchArgs {
     static var p2MetaScan: Bool { CommandLine.arguments.contains("--p2-meta-scan") }
     static var p2ConvertProbe: Bool { CommandLine.arguments.contains("--p2-convert-probe") }
     static var p2Compare: Bool { CommandLine.arguments.contains("--p2-compare") }
+    static var renderSelfTest: Bool { CommandLine.arguments.contains("--render-selftest") }
     static var renderSamples: Bool { CommandLine.arguments.contains("--render-samples") }
     static var p2LibraryScope: Bool { CommandLine.arguments.contains("--p2-library-scope") }
 }
@@ -52,6 +53,10 @@ struct RAWMergerApp: App {
                     if LaunchArgs.p2Compare { Phase2.compare(outputDir: LaunchArgs.outputDir) }
                     if LaunchArgs.renderSamples {
                         renderLab.useProbeSamples(outputDir: LaunchArgs.outputDir); await renderLab.renderAll()
+                        try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
+                    }
+                    if LaunchArgs.renderSelfTest {
+                        _ = await RenderCompareSelfTest.run(model: renderLab)
                         try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
                     }
                     if LaunchArgs.p2LibraryScope { LibraryScope.probe(outputDir: LaunchArgs.outputDir) }
