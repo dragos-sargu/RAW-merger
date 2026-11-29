@@ -1,6 +1,7 @@
 import Foundation
 import Photos
 import CoreLocation
+import ImageIO
 
 /// Step 2 experiment: replace a RAW+JPEG pair with a JPEG-only copy.
 /// Safety: only touches assets inside the album named `LabModel.albumName`.
@@ -105,12 +106,15 @@ final class LabModel: ObservableObject {
         }
     }
 
-    private func makeJPEGOnlyCopy(_ pair: LabPair) async throws -> String {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent(pair.jpeg.originalFilename)
-        try FileManager.default.createDirectory(at: tmp.deletingLastPathComponent(), withIntermediateDirectories: true)
+    private func makeJPEGOnlyCopy(_ pair: LabPair, changeBytes: Bool = false, changeName: Bool = false) async throws -> String {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let exported = dir.appendingPathComponent("export-" + pair.jpeg.originalFilename)
         let ro = PHAssetResourceRequestOptions(); ro.isNetworkAccessAllowed = true
-        try await PHAssetResourceManager.default().writeData(for: pair.jpeg, toFile: tmp, options: ro)
+        try await PHAssetResourceManager.default().writeData(for: pair.jpeg, toFile: exported, options: ro)
+        let name = changeName ? "RM_" + pair.jpeg.originalFilename : pair.jpeg.originalFilename
+        let tmp = dir.appendingPathComponent(name)
+        if changeBytes { try Self.rewriteWithNewHash(exported, to: tmp) } else { try FileManager.default.moveItem(at: exported, to: tmp) }
 
         let original = pair.asset
         let albums = PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
@@ -118,7 +122,7 @@ final class LabModel: ObservableObject {
         try await PHPhotoLibrary.shared().performChanges {
             let req = PHAssetCreationRequest.forAsset()
             let opts = PHAssetResourceCreationOptions()
-            opts.originalFilename = pair.jpeg.originalFilename
+            opts.originalFilename = name
             opts.shouldMoveFile = true
             req.addResource(with: .photo, fileURL: tmp, options: opts)
             req.creationDate = original.creationDate
@@ -165,6 +169,51 @@ final class LabModel: ObservableObject {
             }
             status = "Added \(assets.count) pairs to “\(Self.albumName)”."
         } catch { status = "Could not add to album: \(error.localizedDescription)" }
+    }
+
+    /// Probe: which change stops Photos from re-attaching the RAW to a JPEG-only copy?
+    /// Variant "bytes": metadata tag added losslessly (new file hash), same filename.
+    /// Variant "name": identical bytes, different filename.
+    /// Variant "both": new hash and new filename.
+    /// Only adds photos, never deletes. Results go to probe-log.json.
+    func runProbe() async {
+        refresh()
+        struct ProbeResult: Codable { let variant: String; let originalID: String; let newID: String; let resourcesAtCreate: [String]; var resourcesLater: [String] = [] }
+        var results: [ProbeResult] = []
+        let originals = Set(log.map(\.originalID))
+        let candidates = testPairs.filter { !$0.hasEdits && originals.contains($0.id) }.prefix(3)
+        for (pair, variant) in zip(candidates, ["bytes", "name", "both"]) {
+            do {
+                let id = try await makeJPEGOnlyCopy(pair, changeBytes: variant != "name", changeName: variant != "bytes")
+                let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
+                results.append(ProbeResult(variant: variant, originalID: pair.id, newID: id, resourcesAtCreate: a.map(Self.describe) ?? []))
+            } catch { status = "Probe \(variant) failed: \(error.localizedDescription)" }
+        }
+        try? await Task.sleep(for: .seconds(60))
+        for i in results.indices {
+            if let a = PHAsset.fetchAssets(withLocalIdentifiers: [results[i].newID], options: nil).firstObject {
+                results[i].resourcesLater = Self.describe(a)
+            }
+        }
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? enc.encode(results).write(to: logURL.deletingLastPathComponent().appendingPathComponent("probe-log.json"))
+        status = "Probe done."
+    }
+
+    /// Adds an XMP tag without re-encoding the pixels, so the file hash changes but quality does not.
+    static func rewriteWithNewHash(_ src: URL, to dst: URL) throws {
+        guard let source = CGImageSourceCreateWithURL(src as CFURL, nil),
+              let type = CGImageSourceGetType(source),
+              let dest = CGImageDestinationCreateWithURL(dst as CFURL, type, 1, nil) else {
+            throw NSError(domain: "Lab", code: 2, userInfo: [NSLocalizedDescriptionKey: "Cannot open image"])
+        }
+        let meta = CGImageMetadataCreateMutable()
+        CGImageMetadataSetValueWithPath(meta, nil, "xmp:CreatorTool" as CFString, "RAW-merger" as CFString)
+        let opts: [CFString: Any] = [kCGImageDestinationMetadata: meta, kCGImageDestinationMergeMetadata: true]
+        var err: Unmanaged<CFError>?
+        guard CGImageDestinationCopyImageSource(dest, source, opts as CFDictionary, &err) else {
+            throw err?.takeRetainedValue() ?? NSError(domain: "Lab", code: 3)
+        }
     }
 
     /// Writes what is in the test album, with each item's resources, for inspection.

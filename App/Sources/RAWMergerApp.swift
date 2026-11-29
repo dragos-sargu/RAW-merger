@@ -16,6 +16,7 @@ enum LaunchArgs {
     static var autoScan: Bool { CommandLine.arguments.contains("--scan") }
     static var labStatus: Bool { CommandLine.arguments.contains("--lab-status") }
     static var labCopy: Bool { CommandLine.arguments.contains("--lab-copy") }
+    static var labProbe: Bool { CommandLine.arguments.contains("--lab-probe") }
     static var labClearAlbum: Bool { CommandLine.arguments.contains("--lab-clear-album") }
 }
 
@@ -33,9 +34,10 @@ struct RAWMergerApp: App {
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
                     if LaunchArgs.autoScan { await inventory.scan() }
+                    if LaunchArgs.labProbe { await lab.runProbe() }
                     if LaunchArgs.labClearAlbum { await lab.clearAlbum() }
                     if LaunchArgs.labCopy { lab.refresh(); await lab.createJPEGCopies() }
-                    if LaunchArgs.labStatus || LaunchArgs.labCopy || LaunchArgs.labClearAlbum { lab.refresh(); lab.writeStatus() }
+                    if LaunchArgs.labStatus || LaunchArgs.labCopy || LaunchArgs.labProbe || LaunchArgs.labClearAlbum { lab.refresh(); lab.writeStatus() }
                 }
         }
     }

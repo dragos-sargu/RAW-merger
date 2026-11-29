@@ -23,16 +23,27 @@ Two likely causes, both consistent with Apple Community reports:
    RAW+JPEG asset, which matches "Apple restored both". Photos also re-pairs a JPEG with a same-named RAW in the
    same folder on import. **[hypothesis, community reports]**
 
+## How Photos detects the "duplicate" (verified 2026-11-29)
+
+Creating a JPEG-only asset through PhotoKit with **byte-identical** JPEG/HEIC data gets the RAW re-attached within
+seconds to minutes, and even a renamed file is reverted to the original name. Photos evidently matches on file
+content (a fingerprint/hash of the resource) and links the new asset to the existing original, RAW included.
+This explains the friend's results: the re-uploaded JPEG was the same file, so Photos treated it as the same photo.
+
+Adding one XMP tag losslessly (`CGImageDestinationCopyImageSource`, no pixel re-encode) changes the hash, and the
+copy stays JPEG-only. See [TEST-LOG.md](TEST-LOG.md).
+
 ## Plan for the PoC
 
 Bypass the Photos import path completely:
 
 1. Export the JPEG resource with `PHAssetResourceManager`.
-2. Create a new asset with `PHAssetCreationRequest`, JPEG only, copying creation date, location, favorite,
+2. Add an XMP tag losslessly so the file hash changes.
+3. Create a new asset with `PHAssetCreationRequest`, JPEG only, copying creation date, location, favorite,
    hidden flag and album membership. PhotoKit creation does not run the import duplicate dialog. **[hypothesis]**
-3. Delete the original asset (macOS asks for confirmation).
-4. Empty those items from Recently Deleted in Photos (no public API for this step).
-5. Check iCloud storage and re-scan after sync to confirm the RAW is gone and does not come back.
+4. Delete the original asset (macOS asks for confirmation).
+5. Empty those items from Recently Deleted in Photos (no public API for this step).
+6. Check iCloud storage and re-scan after sync to confirm the RAW is gone and does not come back.
 
 Open questions the test answers:
 
