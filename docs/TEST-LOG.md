@@ -29,3 +29,6 @@ A lossless metadata change is enough to break the link. Still to confirm after i
 | 2026-11-29 ~12:12 | Re-check after 5 min | 0 of 254 got the RAW back |
 
 Expected after step 2 + emptying those items from Recently Deleted: about 645.7 + 0.83 - 4.37 ≈ 642.2 GB (a drop of ~3.5 GB).
+| 2026-11-29 13:40 | Step 2: Viorel deleted the 254 originals and emptied them from Recently Deleted | |
+| 2026-11-29 13:42 | iCloud Photos usage | **642.4 GB** (was 645.7 GB, down 3.3 GB; expected ~3.5 GB) |
+| 2026-11-29 13:45 | Per-photo verify | 254/254 copies present, JPEG-only, same date and favorite, in test album; originals no longer in library |

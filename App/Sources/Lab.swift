@@ -261,6 +261,68 @@ final class LabModel: ObservableObject {
     }
 
     /// Writes what is in the test album, with each item's resources, for inspection.
+    struct VerifyRow: Codable, Identifiable {
+        var id: String { originalID }
+        let originalID: String
+        let rawFilename: String
+        let originalState: String      // "in library", "in Recently Deleted", "not found (deleted or purged)"
+        let originalHasRAW: Bool?
+        let copyFound: Bool
+        let copyJPEGOnly: Bool
+        let dateMatches: Bool?
+        let favoriteMatches: Bool?
+        let copyInTestAlbum: Bool
+        var ok: Bool { copyFound && copyJPEGOnly && dateMatches != false && copyInTestAlbum }
+    }
+    @Published var verifyRows: [VerifyRow] = []
+
+    /// Per-photo check: is each JPEG copy there and JPEG-only, and where is its original now?
+    func verify() -> String {
+        refresh()
+        // The expected date and favorite come from the inventory taken before the test.
+        let dir = logURL.deletingLastPathComponent()
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        let inv = (try? dec.decode([PairRecord].self, from: Data(contentsOf: dir.appendingPathComponent("inventory-pairs.json")))) ?? []
+        let before = Dictionary(inv.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let inAlbum: Set<String> = {
+            var ids = Set<String>()
+            if let album { PHAsset.fetchAssets(in: album, options: nil).enumerateObjects { a, _, _ in ids.insert(a.localIdentifier) } }
+            return ids
+        }()
+        // Recently Deleted is not public API; this undocumented smart album subtype works on some OS versions.
+        var trashed = Set<String>()
+        if let sub = PHAssetCollectionSubtype(rawValue: 1000000201),
+           let rd = PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: sub, options: nil).firstObject {
+            PHAsset.fetchAssets(in: rd, options: nil).enumerateObjects { a, _, _ in trashed.insert(a.localIdentifier) }
+        }
+        var rows: [VerifyRow] = []
+        for e in log where e.newID != nil {
+            let orig = PHAsset.fetchAssets(withLocalIdentifiers: [e.originalID], options: nil).firstObject
+            let copy = PHAsset.fetchAssets(withLocalIdentifiers: [e.newID!], options: nil).firstObject
+            let copyRes = copy.map { PHAssetResource.assetResources(for: $0) } ?? []
+            let state = trashed.contains(e.originalID) ? "in Recently Deleted"
+                : orig != nil ? "in library" : "not found (deleted or purged)"
+            let b = before[e.originalID]
+            rows.append(VerifyRow(
+                originalID: e.originalID, rawFilename: e.rawFilename, originalState: state,
+                originalHasRAW: orig.map { PHAssetResource.assetResources(for: $0).contains(where: ResourceInfo.isRAW) },
+                copyFound: copy != nil,
+                copyJPEGOnly: copy != nil && !copyRes.contains(where: ResourceInfo.isRAW),
+                dateMatches: b.flatMap { b in copy.map { abs(($0.creationDate ?? .distantPast).timeIntervalSince(b.creationDate ?? .distantFuture)) < 1 } },
+                favoriteMatches: b.flatMap { b in copy.map { $0.isFavorite == b.isFavorite } },
+                copyInTestAlbum: copy.map { inAlbum.contains($0.localIdentifier) } ?? false))
+        }
+        verifyRows = rows
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? enc.encode(rows).write(to: dir.appendingPathComponent("verify-report.json"))
+        let ok = rows.filter(\.ok).count
+        let states = Dictionary(grouping: rows, by: \.originalState).map { "\($0.value.count) \($0.key)" }.sorted().joined(separator: ", ")
+        let summary = "\(ok) of \(rows.count) copies OK (found, JPEG-only, same date, in test album). Originals: \(states). Recently Deleted readable: \(!trashed.isEmpty)"
+        try? summary.write(to: dir.appendingPathComponent("verify-summary.txt"), atomically: true, encoding: .utf8)
+        status = summary
+        return summary
+    }
+
     func writeStatus() {
         struct Item: Codable { let id: String; let created: Date?; let resources: [String]; let isPair: Bool; let hasEdits: Bool }
         var items: [Item] = []
