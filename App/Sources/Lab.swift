@@ -136,6 +136,37 @@ final class LabModel: ObservableObject {
         return newID
     }
 
+    /// Removes every item from the test album. Photos stay in the library.
+    func clearAlbum() async {
+        refresh()
+        guard let album else { return }
+        let assets = PHAsset.fetchAssets(in: album, options: nil)
+        let n = assets.count
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetCollectionChangeRequest(for: album)?.removeAssets(assets)
+            }
+            refresh()
+            status = "Removed \(n) items from “\(Self.albumName)”. They are still in your library."
+        } catch { status = "Could not clear album: \(error.localizedDescription)" }
+    }
+
+    /// Adds assets to the test album, creating it if needed. Only changes album membership.
+    func addToAlbum(_ ids: [String]) async {
+        busy = true; defer { busy = false; refresh() }
+        refresh()
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        do {
+            let existing = album
+            try await PHPhotoLibrary.shared().performChanges {
+                let req = existing.flatMap { PHAssetCollectionChangeRequest(for: $0) }
+                    ?? PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: Self.albumName)
+                req.addAssets(assets)
+            }
+            status = "Added \(assets.count) pairs to “\(Self.albumName)”."
+        } catch { status = "Could not add to album: \(error.localizedDescription)" }
+    }
+
     /// Writes what is in the test album, with each item's resources, for inspection.
     func writeStatus() {
         struct Item: Codable { let id: String; let created: Date?; let resources: [String]; let isPair: Bool; let hasEdits: Bool }

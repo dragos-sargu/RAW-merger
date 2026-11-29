@@ -16,6 +16,7 @@ enum LaunchArgs {
     static var autoScan: Bool { CommandLine.arguments.contains("--scan") }
     static var labStatus: Bool { CommandLine.arguments.contains("--lab-status") }
     static var labCopy: Bool { CommandLine.arguments.contains("--lab-copy") }
+    static var labClearAlbum: Bool { CommandLine.arguments.contains("--lab-clear-album") }
 }
 
 @main
@@ -26,14 +27,15 @@ struct RAWMergerApp: App {
     var body: some Scene {
         WindowGroup("RAW Merger") {
             TabView {
-                InventoryView(model: inventory).tabItem { Text("Inventory") }
+                InventoryView(model: inventory, lab: lab).tabItem { Text("Inventory") }
                 LabView(model: lab).tabItem { Text("Test lab") }
             }
                 .frame(minWidth: 820, minHeight: 560)
                 .task {
                     if LaunchArgs.autoScan { await inventory.scan() }
+                    if LaunchArgs.labClearAlbum { await lab.clearAlbum() }
                     if LaunchArgs.labCopy { lab.refresh(); await lab.createJPEGCopies() }
-                    if LaunchArgs.labStatus || LaunchArgs.labCopy { lab.refresh(); lab.writeStatus() }
+                    if LaunchArgs.labStatus || LaunchArgs.labCopy || LaunchArgs.labClearAlbum { lab.refresh(); lab.writeStatus() }
                 }
         }
     }
@@ -41,13 +43,14 @@ struct RAWMergerApp: App {
 
 struct InventoryView: View {
     @ObservedObject var model: InventoryModel
+    @ObservedObject var lab: LabModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading) {
                     Text("RAW+JPEG inventory").font(.title2.bold())
-                    Text("Read-only. Nothing in your library is changed.").foregroundStyle(.secondary)
+                    Text("Scanning is read-only. Pick a test batch below; adding to the test album only changes album membership.").foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let url = model.lastReportURL {
@@ -60,17 +63,7 @@ struct InventoryView: View {
             if model.isScanning { ProgressView(value: model.progress) }
             if let err = model.error { Text(err).foregroundStyle(.red) }
             if let s = model.summary { SummaryGrid(s: s) }
-            if !model.pairs.isEmpty {
-                Text("Largest RAW halves").font(.headline)
-                Table(model.pairs.prefix(200).map { $0 }) {
-                    TableColumn("Date") { Text($0.creationDate?.formatted(date: .abbreviated, time: .shortened) ?? "–") }
-                    TableColumn("RAW") { Text($0.rawFilename) }
-                    TableColumn("RAW size") { Text($0.rawBytes.formattedBytes) }
-                    TableColumn("JPEG size") { Text($0.jpegBytes.formattedBytes) }
-                    TableColumn("Edited") { Text($0.hasEdits ? "yes" : "") }
-                    TableColumn("Fav") { Text($0.isFavorite ? "★" : "") }
-                }
-            }
+            if !model.pairs.isEmpty { PairBrowser(model: model, lab: lab) }
             Spacer(minLength: 0)
         }
         .padding(20)

@@ -67,6 +67,18 @@ final class InventoryModel: ObservableObject {
 
     init(outputDir: URL) {
         self.outputDir = outputDir
+        loadCached()
+    }
+
+    /// Loads the last scan so the pair list is available without rescanning.
+    private func loadCached() {
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        if let d = try? Data(contentsOf: outputDir.appendingPathComponent("inventory-summary.json")) {
+            summary = try? dec.decode(InventorySummary.self, from: d)
+        }
+        if let d = try? Data(contentsOf: outputDir.appendingPathComponent("inventory-pairs.json")) {
+            pairs = (try? dec.decode([PairRecord].self, from: d)) ?? []
+        }
     }
 
     func requestAccess() async {
@@ -169,6 +181,7 @@ final class InventoryModel: ObservableObject {
         let summaryURL = outputDir.appendingPathComponent("inventory-summary.json")
         try enc.encode(summary).write(to: summaryURL)
 
+        try enc.encode(pairs).write(to: outputDir.appendingPathComponent("inventory-pairs.json"))
         let iso = ISO8601DateFormatter()
         var csv = "localIdentifier,creationDate,isFavorite,rawIsOriginal,hasEdits,rawFilename,rawUTI,rawBytes,jpegFilename,jpegUTI,jpegBytes,otherBytes\n"
         for p in pairs {
