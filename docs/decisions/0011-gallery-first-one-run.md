@@ -1,6 +1,6 @@
 # 0011. Gallery first, one run at a time, nothing on screen that isn't needed
 
-- **Status:** Proposed · 2026-11-30
+- **Status:** Accepted · 2026-11-30 (PR #13)
 - **Area:** product, design
 - **Supersedes:** 0010, 0007
 
@@ -43,6 +43,11 @@ Quality is picked automatically from Settings.
 7. Kept from 0010: RAW-only photos in v1; "Delete originals" wording; Automation permission asked only when a run has
    titles or keywords; hidden photos included.
 8. Space and disk problems appear only when they block, in the floating bar.
+
+9. **Apple HIG, Liquid Glass**: glass only on the floating control layer (the selection bar, the last-run banner);
+   the gallery, progress steps and Settings are plain content. Regular glass for anything with text; one prominent
+   (tinted) action per surface, on the trailing side; a scroll-edge blur under the window controls instead of a
+   toolbar; capsule buttons concentric with their bar; no tinted glass; Settings is a standard window.
 
 ## Rejected
 

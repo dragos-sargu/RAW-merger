@@ -1,6 +1,6 @@
 # S2. Pick photos and convert them
 
-- **Requirement:** Proposed (0011) · **Build:** Planned
+- **Requirement:** Accepted (0011) · **Build:** Planned
 - **Rests on:** 0004, 0006, 0011
 - **Screens:** M3 Gallery
 

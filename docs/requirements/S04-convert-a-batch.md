@@ -1,6 +1,6 @@
 # S4. Convert, and recover if it stops
 
-- **Requirement:** Proposed (0011) · **Build:** Planned
+- **Requirement:** Accepted (0011) · **Build:** Planned
 - **Rests on:** 0003, 0004, 0008, 0009, 0011
 - **Screens:** M6 Progress, M3 banner
 

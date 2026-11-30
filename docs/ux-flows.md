@@ -1,6 +1,6 @@
 # RAW Merger: user flows (detailed spec)
 
-> **Superseded in part by [0011](decisions/0011-gallery-first-one-run.md) (proposed):** the app is now a gallery, one
+> **Superseded in part by [0011](decisions/0011-gallery-first-one-run.md) (accepted):** the app is now a gallery, one
 > Convert button and one Progress screen; the Library, Review, Batches and History steps below are dropped. Kept for
 > the reasoning behind each step.
 

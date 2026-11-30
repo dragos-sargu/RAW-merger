@@ -3,14 +3,14 @@
 Every screen of the Mac app, how you get to it, what it can show, and where each action leads. The stories that walk
 through them, with acceptance criteria, are in `docs/requirements/`. Decisions are in `docs/decisions/`; the detailed
 flow is in `docs/ux-flows.md`. Visuals are on the [design canvas](https://claude.ai/artifact/9SQMZfBqYLHcCPpjBqHWro)
-(Liquid Glass).
+(Liquid Glass, checked against Apple's HIG: glass only on the floating bar and banner).
 
 Status: **Built** = in the app as described. **Designed** = agreed in a doc, not built yet. **Planned** = proposed in
 the PRD, not agreed yet. **Gap** = nobody has designed it. Keep this file in step with the code (see CLAUDE.md).
 
 The PoC tabs (Inventory, Test lab, Render test) are development tools, not part of this map.
 
-## Map (0011, proposed)
+## Map (0011)
 
 ```mermaid
 flowchart LR

@@ -1,6 +1,6 @@
 # S6. Delete the originals and free the space
 
-- **Requirement:** Proposed (0011) · **Build:** Planned
+- **Requirement:** Accepted (0011) · **Build:** Planned
 - **Rests on:** 0003, 0004, 0011
 - **Screens:** M6 Progress
 

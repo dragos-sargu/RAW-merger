@@ -1,6 +1,6 @@
 # S5. Check the copies
 
-- **Requirement:** Proposed (0011) · **Build:** Planned
+- **Requirement:** Accepted (0011) · **Build:** Planned
 - **Rests on:** 0004, 0011
 - **Screens:** M6 Progress
 
