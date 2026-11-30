@@ -31,8 +31,10 @@ struct RAWMergerApp: App {
                 RootView(app: app)
                     .frame(minWidth: 720, minHeight: 480)
                     .task { await app.launch() }
+                    .onOpenURL { app.handleShare($0) }   // Photos ▸ Share ▸ RAW Merger (0013)
             }
         }
+        .handlesExternalEvents(matching: ["share"])
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1280, height: 800)
 

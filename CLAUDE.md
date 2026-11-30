@@ -108,6 +108,8 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
 - `--render-timing` (files only) and `--scan-timing` (read-only) measure render and scan speed. Headless checks use a
   temporary folder, never the real run's journal. Build into `build-dev` (`-derivedDataPath build-dev`) while the owner
   may be running the app from `build`, so a rebuild never swaps the app under a running conversion.
+- The Share extension (`Share/`, shared code in `Shared/`) is a second target; `xcodegen generate` builds it into the
+  app. Test it by hand: Photos ▸ Share ▸ RAW Merger; the app writes what it got to `reports/share-last.json`.
 - `--poc` opens the PoC tabs instead of the gallery. In the app they are also in Window ▸ Test Lab (⌥⌘L), next to the
   manual scenarios the owner runs on the test album (step by step, power cut, Undo, next-day check).
 - Headless, read-only PoC checks: `--scan`, `--lab-status`, `--lab-verify`,

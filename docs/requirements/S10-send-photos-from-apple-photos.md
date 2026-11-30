@@ -1,6 +1,6 @@
 # S10. Send photos from Apple Photos
 
-- **Requirement:** Accepted (0013) · **Build:** Planned
+- **Requirement:** Accepted (0013) · **Build:** Partly (built; test-album check is #24)
 - **Rests on:** 0004, 0011, 0013
 - **Screens:** Photos' Share menu → M3 Gallery
 

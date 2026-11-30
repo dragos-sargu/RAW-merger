@@ -13,12 +13,18 @@ targets:
     platform: macOS
     sources:
       - App/Sources
+      - Shared
+    dependencies:
+      - target: RAWMergerShare
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: RAW Merger
         LSApplicationCategoryType: public.app-category.photography
         NSPhotoLibraryUsageDescription: RAW Merger reads your Photos library to find RAW+JPEG pairs and measure how much space the RAW halves use.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.viorelrj.RAWMerger.share
+            CFBundleURLSchemes: [rawmerger]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.viorelrj.RAWMerger
@@ -26,4 +32,32 @@ targets:
         CODE_SIGN_IDENTITY: "Apple Development"
         DEVELOPMENT_TEAM: PJL5BFJD4G
         ENABLE_HARDENED_RUNTIME: NO
+        GENERATE_INFOPLIST_FILE: NO
+  RAWMergerShare:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Share
+      - Shared
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: RAW Merger
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 500
+              NSExtensionActivationSupportsFileWithMaxCount: 500
+    entitlements:
+      path: Share/Share.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.viorelrj.RAWMerger.Share
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: PJL5BFJD4G
         GENERATE_INFOPLIST_FILE: NO
