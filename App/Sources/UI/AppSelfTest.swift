@@ -180,6 +180,23 @@ enum AppSelfTest {
         expect(tiff?[kCGImagePropertyTIFFModel] as? String == (rawProps[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String,
                "camera model carried over")
         expect((props[kCGImagePropertyOrientation] as? Int ?? 1) == 1, "pixels are upright")
+        // The camera's own settings.
+        let aux = rawProps[kCGImagePropertyExifAuxDictionary] as? [String: Any] ?? [:]
+        let style = rawProps["{PictureStyle}" as CFString] as? [String: Any] ?? [:]
+        let wanted = Set(aux.keys).union(style.keys).subtracting(Renderer.skippedFields)
+        let kept = Renderer.cameraFields(out)
+        expect(wanted.isSubset(of: kept), "the copy keeps the RAW's camera fields (missing: \(wanted.subtracting(kept).sorted()))")
+        expect(kept.isDisjoint(with: Renderer.skippedFields), "the copy leaves out the camera's serial number")
+        if let jpeg = samples.edit, let before = try? Data(contentsOf: jpeg), before.starts(with: [0xFF, 0xD8]) {
+            let retagged = tmp.appendingPathComponent("retagged.JPG")
+            do {
+                try LabModel.rewriteWithNewHash(jpeg, to: retagged)
+                let after = try Data(contentsOf: retagged)
+                let n = Int(after[4]) << 8 | Int(after[5])
+                expect(after != before && after.dropFirst(4 + n) == before.dropFirst(2), "keep-JPEG changes the hash and no other byte of a JPEG")
+                expect(CGImageSourceCreateWithURL(retagged as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) } != nil, "the re-tagged JPEG still opens")
+            } catch { expect(false, "keep-JPEG re-tag: \(error)") }
+        }
         let rawData = try? Data(contentsOf: raw), copyData = try? Data(contentsOf: out)
         expect(rawData != copyData, "the copy is not byte-identical to the RAW")
         let lowQ = tmp.appendingPathComponent("q60.HEIC")

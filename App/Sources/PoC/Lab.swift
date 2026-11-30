@@ -256,8 +256,20 @@ final class LabModel: ObservableObject {
         status = "Probe done."
     }
 
-    /// Adds an XMP tag without re-encoding the pixels, so the file hash changes but quality does not.
-    static func rewriteWithNewHash(_ src: URL, to dst: URL) throws {
+    /// Changes the file's hash without touching its pixels. A JPEG gets a comment right after its start marker and
+    /// every other byte stays. Other formats get an XMP tag, which makes ImageIO rewrite the metadata: on a Fujifilm
+    /// JPEG that dropped the maker notes (film simulation, focus mode).
+    nonisolated static func rewriteWithNewHash(_ src: URL, to dst: URL) throws {
+        let data = try Data(contentsOf: src)
+        if data.starts(with: [0xFF, 0xD8]) {
+            let text = Data("\(Renderer.creatorTool) \(UUID().uuidString)".utf8)
+            let length = UInt16(text.count + 2)
+            var out = Data([0xFF, 0xD8, 0xFF, 0xFE, UInt8(length >> 8), UInt8(length & 0xFF)])
+            out.append(text)
+            out.append(data.dropFirst(2))
+            try out.write(to: dst, options: .atomic)
+            return
+        }
         guard let source = CGImageSourceCreateWithURL(src as CFURL, nil),
               let type = CGImageSourceGetType(source),
               let dest = CGImageDestinationCreateWithURL(dst as CFURL, type, 1, nil) else {

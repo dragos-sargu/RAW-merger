@@ -44,6 +44,36 @@ enum Renderer {
         try writeHEIC(cg, metadataFrom: imageURL, quality: quality, to: out)
     }
 
+    /// Where the copy keeps the camera's own settings that have no standard place, such as Fujifilm's film simulation.
+    static let cameraNamespace = "https://github.com/viorelrj/RAW-merger/ns/camera/1.0/"
+    static let cameraPrefix = "rawmerger"
+    /// The body's serial number stays out: copies get shared, and it identifies the owner's camera.
+    static let skippedFields: Set<String> = ["SerialNumber"]
+
+    /// ImageIO reads these from a camera's maker notes but doesn't write them to a HEIC, so they go in as XMP: lens and
+    /// focus fields under `aux`, picture settings under the app's own namespace.
+    static func addCameraFields(to m: CGMutableImageMetadata, from meta: [CFString: Any]) {
+        func text(_ v: Any) -> String { (v as? [Any])?.map { "\($0)" }.joined(separator: " ") ?? "\(v)" }
+        for (k, v) in meta[kCGImagePropertyExifAuxDictionary] as? [String: Any] ?? [:] where !skippedFields.contains(k) {
+            if !CGImageMetadataSetValueMatchingImageProperty(m, kCGImagePropertyExifAuxDictionary, k as CFString, v as CFTypeRef) {
+                CGImageMetadataSetValueWithPath(m, nil, "aux:\(k)" as CFString, text(v) as CFString)
+            }
+        }
+        let style = meta["{PictureStyle}" as CFString] as? [String: Any] ?? [:]
+        guard !style.isEmpty, CGImageMetadataRegisterNamespaceForPrefix(m, cameraNamespace as CFString, cameraPrefix as CFString, nil) else { return }
+        for (k, v) in style {
+            CGImageMetadataSetValueWithPath(m, nil, "\(cameraPrefix):\(k)" as CFString, text(v) as CFString)
+        }
+    }
+
+    /// The names of the camera fields in a file's XMP, for the self-test.
+    static func cameraFields(_ url: URL) -> Set<String> {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let m = CGImageSourceCopyMetadataAtIndex(src, 0, nil),
+              let tags = CGImageMetadataCopyTags(m) as? [CGImageMetadataTag] else { return [] }
+        return Set(tags.filter { ["aux", cameraPrefix].contains(CGImageMetadataTagCopyPrefix($0) as String? ?? "") }
+            .compactMap { CGImageMetadataTagCopyName($0) as String? })
+    }
+
     static func writeHEIC(_ cg: CGImage, metadataFrom source: URL, quality: Int, to out: URL) throws {
         let meta = CGImageSourceCreateWithURL(source as CFURL, nil)
             .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
@@ -63,6 +93,7 @@ enum Renderer {
 
         let tagged = CGImageMetadataCreateMutable()
         CGImageMetadataSetValueWithPath(tagged, nil, "xmp:CreatorTool" as CFString, creatorTool as CFString)
+        addCameraFields(to: tagged, from: meta)
 
         try? FileManager.default.removeItem(at: out)
         guard let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.heic.identifier as CFString, 1, nil) else {

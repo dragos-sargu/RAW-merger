@@ -33,6 +33,10 @@ This explains the friend's results: the re-uploaded JPEG was the same file, so P
 Adding one XMP tag losslessly (`CGImageDestinationCopyImageSource`, no pixel re-encode) changes the hash, and the
 copy stays JPEG-only. See [TEST-LOG.md](TEST-LOG.md).
 
+That rewrite keeps the pixels but not all metadata: on Fujifilm JPEGs it drops the maker notes (film simulation, focus
+mode, AF info) **[verified 2026-12-01]**. A JPEG comment after the start marker changes the hash and keeps every other
+byte, so JPEGs now get that instead.
+
 ## Plan for the PoC
 
 Bypass the Photos import path completely:
