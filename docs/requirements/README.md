@@ -32,6 +32,7 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Accepted | Works | 0004, 0011 |
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Works | 0009 |
 | [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Works | 0009, 0011 |
+| [S10](S10-send-photos-from-apple-photos.md) | Send photos from Apple Photos | Accepted | Planned | 0004, 0011, 0013 |
 
 Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Accepted in the PRD review (PR #12, 2026-11-30). Edited photos (0007) have no story: they are excluded.
 
