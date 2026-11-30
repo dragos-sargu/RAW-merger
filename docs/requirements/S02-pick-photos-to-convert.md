@@ -1,20 +1,19 @@
-# S2. Pick the photos to convert
+# S2. Pick photos and convert them
 
-- **Requirement:** Accepted · **Build:** Planned
-- **Rests on:** 0004, 0009, 0010
-- **Screens:** M2 Library, M3 Browse, M4 Photo
+- **Requirement:** Proposed (0011) · **Build:** Planned
+- **Rests on:** 0004, 0006, 0007, 0011
+- **Screens:** M3 Gallery
 
-**When** I know which old photos I'll never edit, **I want** to find and pick them quickly, by month, album or size, **so that** I convert exactly those and nothing else.
+**When** I know which photos I won't edit, **I want** to select them in one grid and press one button, **so that** converting takes no thought.
 
-**Steps:** M2 → Browse → filter → select (click, shift-click, a whole month or album) → Review batch.
+**Steps:** open the app → M3 → select → Convert → M6.
 
 ## Acceptance criteria
 
-1. M3 shows candidates newest first, grouped by month, each with a RAW badge and its RAW size.
-2. Filters: year/month, pair or RAW-only, camera, album, favourites. Excluded photos are hidden unless "Show excluded" is on, then shown greyed with the reason and can't be selected.
-3. A whole month or album can be selected in one click; the bar shows the selected count and the saving.
-4. M4 shows a photo large with a Before/After toggle: how Photos shows it now, and the Apple render.
-5. Keep RAW can be set on a photo, a selection or a month; those photos never appear as candidates again until unmarked.
-6. M2 offers quick picks (older than 2 years, by year, biggest RAWs); each opens M3 with those photos selected and never converts directly.
-7. Hidden photos are candidates too (after Photos' Hidden album is unlocked); their copies stay hidden.
-8. Grid selection works with the keyboard (arrows, shift, space); excluded photos show an icon and the reason, not grey alone.
+1. The app opens on M3: a grid of every photo with a RAW (RAW-only and RAW+JPEG/HEIC), newest first, grouped by month. Hidden photos are included.
+2. Edited photos and Shared Library photos are not shown.
+3. Without Photos access, M3 shows one line and an Allow access button instead of the grid.
+4. Click selects, shift-click selects a range, a month's Select selects the month; keyboard works (arrows, shift, space).
+5. With a selection, a floating bar shows "N selected · X GB" (RAW space freed) and Convert. Above 500 it says "Up to 500 at a time" and Convert is disabled.
+6. Convert starts at once with the quality and backup from Settings; there is no review step.
+7. If the run can't start (not enough disk for the backup and downloads), the bar says why in one line.
