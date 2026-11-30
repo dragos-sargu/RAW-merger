@@ -50,6 +50,13 @@ option could ask you to move the copy back with Photos' own "Move to Shared Libr
   They may break in a macOS update. Only reporting depends on them, not deletes.
 - **Lost metadata is permanent once Recently Deleted is emptied.** Anything in the tables above marked "No" is gone.
 - **Private flags.** Shared Library detection also uses a private PhotoKit property; if it stops working the app must skip conversion rather than guess.
+  The app does: Convert is off with a one-line reason when `participatesInLibraryScope` is missing.
+- **More private properties in the app (2026-11-30).** All are looked up by name (`PrivatePhotos.swift`) and fall back
+  to the safe choice when missing:
+  - `title`, `hasKeywords`, `assetDescriptionWasSet` on `PHAsset`: tell whether a photo has a title, keywords or a
+    caption, so the Automation permission is only asked for photos that have some. Missing → the app assumes yes.
+  - `includeTrashedAssets` on `PHFetchOptions` and `trashed` on `PHAsset`: tell an original in Recently Deleted from
+    one deleted for good, for "I've deleted them" and Undo. Missing → the step only completes when you confirm.
 - **RAW-only conversion is a rendering choice.** The JPEG will not match what the camera would have produced.
 - **Pairs change look (decided).** With the Apple RAW HEIC default, a converted pair shows Apple's rendering instead of the camera JPEG Photos showed before, and the camera JPEG is gone once Recently Deleted is emptied.
 - **Camera JPEG vs RAW look.** For pairs we keep the camera JPEG, which can look quite different from Apple's RAW

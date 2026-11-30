@@ -27,7 +27,7 @@ export-delete-reimport attempt failed.
 | Metadata and albums | Date, location, favourite, hidden, albums: built and checked. Titles/captions/keywords via AppleScript: built, not yet run on a real copy |
 | Shared albums / Shared Library | Shared albums unaffected. 55 pairs in the Shared Library: to be skipped ([0006](decisions/0006-shared-library-photos-are-skipped.md)) |
 | Conversion format | Decided: Apple render, HEIC, quality setting 90 by default ([0009](decisions/0009-apple-render-quality-is-a-setting.md)). Dry run only |
-| Full app | PRD (vision + requirements + screens) in review. Nothing built |
+| Full app | Built (0011): Gallery, Progress, Settings, banner, next-day check. Self-test passes against an in-memory library; first live run on a sample batch the owner picks is issue #1 |
 
 Open checks: an end-to-end run of the HEIC path, named faces on converted photos, the next-day re-check of the
 test batch. All are GitHub issues.
@@ -36,7 +36,9 @@ test batch. All are GitHub issues.
 
 | Path | What |
 |---|---|
-| `App/Sources/` | PoC SwiftUI app: `Inventory.swift` (scan), `PairBrowser.swift`, `Lab.swift` (test album flow, `Conversion`), `Phase2.swift` (metadata, album and conversion probes, `ScriptMetadata`), `LibraryScope.swift` (Shared Library flag), `RenderLab.swift` (Render test tab), `RAWMergerApp.swift` (tabs, launch arguments) |
+| `App/Sources/Core/` | The app's logic: `LibraryIndex` (photos with a RAW), `Selection`, `SpaceEstimate`, `Journal`, `Renderer` (Apple render to tagged HEIC), `PhotoStore` (everything that touches Photos), `RunEngine` (one run, Convert to Done), `NextDayCheck`, `AppModel` |
+| `App/Sources/UI/` | Screens (`GalleryView`, `RunView`, `SettingsView`), the floating glass layer, `AppSelfTest` (`--app-selftest`), `Screenshots` (`--screenshots`), `FakePhotoStore` (in-memory library for both) |
+| `App/Sources/PoC/` | PoC SwiftUI app, opened with `--poc` or any PoC launch argument: `Inventory.swift` (scan), `PairBrowser.swift`, `Lab.swift` (test album flow, `Conversion`), `Phase2.swift` (metadata, album and conversion probes, `ScriptMetadata`), `LibraryScope.swift` (Shared Library flag), `RenderLab.swift` (Render test tab), `RAWMergerApp.swift` (tabs, launch arguments) |
 | `project.yml` | XcodeGen project |
 | `docs/` | Vision, glossary, decisions, requirements, screens, flows, research |
 | `reports/` | Gitignored output of scans and probes |

@@ -5,7 +5,7 @@ through them, with acceptance criteria, are in `docs/requirements/`. Decisions a
 flow is in `docs/ux-flows.md`. Visuals are on the [design canvas](https://claude.ai/artifact/9SQMZfBqYLHcCPpjBqHWro)
 (Liquid Glass, checked against Apple's HIG: glass only on the floating bar and banner).
 
-Status: **Built** = in the app as described. **Designed** = agreed in a doc, not built yet. **Planned** = proposed in
+Status: **Built** = in the app as described (the build PR implementing 0011). **Designed** = agreed in a doc, not built yet. **Planned** = proposed in
 the PRD, not agreed yet. **Gap** = nobody has designed it. Keep this file in step with the code (see CLAUDE.md).
 
 The PoC tabs (Inventory, Test lab, Render test) are development tools, not part of this map.
@@ -25,11 +25,15 @@ flowchart LR
 
 | ID | Screen | Reached from | States | Actions → goes to | Status |
 |---|---|---|---|---|---|
-| M3 | Gallery | Launch; Done on M6 | No toolbar. No Photos access (one line + Allow access) / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month) · Convert → M6 · Resume → M6 · Undo… → macOS confirm | Designed (S2, S4, S7, S8) |
-| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause) / checking (wait) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause · macOS delete dialog (automatic after Check) · Open Photos · Done → M3 | Designed (S4, S5, S6) |
-| M12 | Settings | App menu, ⌘, (own window) | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size | Choose quality | Designed (S9) |
+| M3 | Gallery | Launch; Done on M6 | No toolbar. No Photos access (one line + Allow access) / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month, arrows + shift + space) · Convert → M6 · Resume → M6 · Undo… → macOS confirm · next-day banner: Delete N again → macOS confirm, OK | Built (S2, S4, S7, S8) |
+| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause) / checking (wait) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause / Continue · macOS delete dialog (automatic after Check) · Delete N originals (after Don't Allow) · Open Photos · I've deleted them · Done → M3 | Built (S4, S5, S6) |
+| M12 | Settings | App menu, ⌘, (own window) | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size and share of the RAW; loading; can't render a sample | Choose quality · drag a crop to move the spot · Use another photo (next recent pair) | Built (S9) |
 | M1, M2, M4, M5, M7–M11 | — | Dropped or folded into M3/M6 by 0011 | | | — |
 
 ## Gaps
 
-- The canvas uses placeholder tiles instead of real photos, and has no dark mode yet.
+- The canvas uses placeholder tiles instead of real photos, and has no dark mode yet. The built app follows the
+  system appearance; screenshots of the built screens are in the build PR.
+- M6 has no list of skipped photos and why; the journal holds the reasons. Copies that fail their check stay in the
+  library (in the converted album) until Undo or by hand. Issues #14 and #15.
+- The PoC tabs open with the `--poc` launch argument (development only).

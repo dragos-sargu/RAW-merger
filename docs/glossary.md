@@ -19,12 +19,13 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Re-link** | Photos recognising a file it has seen before and attaching the old RAW to it. The reason an untouched JPEG can't be reused | |
 | **Delete originals** | Move originals whose copy passed its check to Recently Deleted. macOS asks first. Never "remove" | `deleteOriginals` |
 | **RAW backup** | A temporary copy of a photo's RAW, made just before it is converted and deleted once its copy passes the check | |
-| **Resume** / **Roll back** | The two ways out of an interrupted batch: continue from the journal, or delete the copies it made and leave originals as they were | |
+| **Resume** / **Undo** | The two ways out of a run that didn't finish: continue from the journal, or delete the copies it made and leave originals as they were. Undo was called Roll back before 0011 | `RunEngine.resume`, `RunEngine.undo` |
 | **Quality** | The HEIC quality level of copies: 60, 75, 90 (default), 100 | |
 | **Recently Deleted** | Photos' album that keeps removed photos for 30 days. They still use iCloud space until you delete them from there | |
 | **Free the space** | Delete the removed originals from Recently Deleted, in Photos. No app can do this step | |
-| **Batch** | The photos you picked to convert together, with a name and a state | |
-| **Journal** | The app's record, on disk, of each photo in a batch and how far it got | `lab-log.json` in the PoC |
+| **Batch** | The photos you picked to convert together. Since 0011 the app calls one batch's trip from Convert to Done a **run** | |
+| **Run** | One conversion from Convert to Done: its photos, its quality and how far it got. One at a time (0011) | `RunJournal`, `RunEngine` |
+| **Journal** | The app's record, on disk, of each photo in a run and how far it got | `RunJournal`, `run-journal.json`; `lab-log.json` in the PoC |
 | **Next-day check** | Checking a batch again a day later, to be sure no RAW came back | |
 | **Keep RAW** | Your mark on a photo (or month) so it's never offered for conversion | |
 | **Shared Library** | iCloud Shared Library, a library several people add to and share. Its photos are skipped | `participatesInLibraryScope` (private) |
