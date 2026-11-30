@@ -1,6 +1,6 @@
 # 0015. Photos in an album called RAW keep their RAW
 
-- **Status:** Proposed · 2026-11-30
+- **Status:** Accepted · 2026-11-30 (PR #31, merged as #33)
 - **Area:** product, safety, design
 
 ## Context

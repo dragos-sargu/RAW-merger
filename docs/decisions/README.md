@@ -20,7 +20,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0012](0012-cancel-a-run-and-prefetch-while-selecting.md) | Cancel a run from the Progress screen; fetch selected RAWs while you select | Accepted | product, design, safety |
 | [0013](0013-share-from-photos-selects-in-the-gallery.md) | Share from Photos selects the photos in the gallery | Accepted | product, app, safety |
 | [0014](0014-no-wait-before-the-second-check.md) | No wait before the second check | Provisional | safety, product |
-| [0015](0015-keep-album.md) | Photos in an album called RAW keep their RAW | Proposed | product, safety, design |
+| [0015](0015-keep-album.md) | Photos in an album called RAW keep their RAW | Accepted | product, safety, design |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
 the owner already decided during the PoC; 0006 and 0007 are proposals for the PRD review.
