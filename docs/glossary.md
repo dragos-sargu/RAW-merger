@@ -30,7 +30,8 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Run** | One conversion from Convert to Done: its photos, its quality and how far it got. One at a time (0011) | `RunJournal`, `RunEngine` |
 | **Journal** | The app's record, on disk, of each photo in a run and how far it got | `RunJournal`, `run-journal.json`; `lab-log.json` in the PoC |
 | **Next-day check** | Checking a batch again a day later, to be sure no RAW came back | |
-| **Keep RAW** | Your mark on a photo (or month) so it's never offered for conversion | |
+| **Keep RAW** | Your mark on a photo so it's never converted or deleted. The mark is being in the **keep album** (0015, Proposed) | |
+| **Keep album** | An album named RAW that you make. Its photos keep their RAW (0015, Proposed) | Not the **converted album**. `KeepAlbum` |
 | **Shared Library** | iCloud Shared Library, a library several people add to and share. Its photos are skipped | `participatesInLibraryScope` (private) |
 | **Shared album** | An iCloud shared album. Its photos are separate copies, so converting never touches them | `albumCloudShared` |
 | **Album** | A regular album you made. A copy joins the same albums as its original | |
