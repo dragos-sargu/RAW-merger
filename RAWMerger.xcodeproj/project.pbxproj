@@ -11,6 +11,7 @@
 		1AA7CC14A62FB51F342DB799 /* SharePayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E3BE6BEC8D9AE6345F6A0E /* SharePayload.swift */; };
 		22A89E6775B1C1DBA1849F66 /* Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F84745A1FD7B91550C85540 /* Selection.swift */; };
 		297B807E88EA0FB7EE8EEA60 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B993204E383CFB16B9C7B5 /* AppModel.swift */; };
+		4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */; };
 		5305D1F1314AFC8E78C00ECD /* TestLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B770AB7EEC41424841E388 /* TestLab.swift */; };
 		54E0D68FC65040D2AE04212F /* RAWMergerShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9D3545EAA6CAB5A512F4801 /* RAWMergerShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5BA7893EF785F1A54AA284A1 /* RunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC06FA8640BC2748762A6C9 /* RunView.swift */; };
@@ -38,6 +39,7 @@
 		EC6AAEE9FBCD63F40CF73E10 /* PoCRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0048FB4E00DBE163998D015 /* PoCRoot.swift */; };
 		EC75775A97ABC16C416FC94B /* NextDayCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = E401C0A9A5C445DFF1AA133E /* NextDayCheck.swift */; };
 		ED752D4BEEB4FECDE82836A8 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05987EA27DB26F5515C2B5FF /* Journal.swift */; };
+		EED50421917BC73D6D79F05A /* KeepAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D34EEA5EE4ED1B1429146E /* KeepAlbum.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +67,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		00D34EEA5EE4ED1B1429146E /* KeepAlbum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAlbum.swift; sourceTree = "<group>"; };
 		05987EA27DB26F5515C2B5FF /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
 		0B8CC8298855A10C5FE23DA0 /* Screenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screenshots.swift; sourceTree = "<group>"; };
 		0DC06FA8640BC2748762A6C9 /* RunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunView.swift; sourceTree = "<group>"; };
@@ -81,6 +84,7 @@
 		72DADBE6ECF04B4369C4C35C /* Lab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lab.swift; sourceTree = "<group>"; };
 		73B993204E383CFB16B9C7B5 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		78A47D0253485D02234AC3C8 /* FakePhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakePhotoStore.swift; sourceTree = "<group>"; };
+		7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAlbumSheet.swift; sourceTree = "<group>"; };
 		7F84745A1FD7B91550C85540 /* Selection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selection.swift; sourceTree = "<group>"; };
 		874B1D809EC37E891930CE09 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		A394203C5F126E2256DD2675 /* Phase2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2.swift; sourceTree = "<group>"; };
@@ -108,6 +112,7 @@
 				78A47D0253485D02234AC3C8 /* FakePhotoStore.swift */,
 				395A3642F3E064D4A3D5E990 /* GalleryView.swift */,
 				874B1D809EC37E891930CE09 /* Glass.swift */,
+				7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */,
 				42717615854F3D2528842515 /* RAWMergerApp.swift */,
 				0DC06FA8640BC2748762A6C9 /* RunView.swift */,
 				0B8CC8298855A10C5FE23DA0 /* Screenshots.swift */,
@@ -184,6 +189,7 @@
 			children = (
 				73B993204E383CFB16B9C7B5 /* AppModel.swift */,
 				05987EA27DB26F5515C2B5FF /* Journal.swift */,
+				00D34EEA5EE4ED1B1429146E /* KeepAlbum.swift */,
 				613B14672B19826562D724EC /* LibraryIndex.swift */,
 				E401C0A9A5C445DFF1AA133E /* NextDayCheck.swift */,
 				CA4420525C8438641E1C6B00 /* PhotoStore.swift */,
@@ -296,6 +302,8 @@
 				8958B5C78DAB427ABEDF9121 /* Glass.swift in Sources */,
 				9FCFA4BA423D111964B11FD1 /* Inventory.swift in Sources */,
 				ED752D4BEEB4FECDE82836A8 /* Journal.swift in Sources */,
+				EED50421917BC73D6D79F05A /* KeepAlbum.swift in Sources */,
+				4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */,
 				CCE00ADEDF63058F94C41C45 /* Lab.swift in Sources */,
 				7B259F9255BA129B790A7ADE /* LibraryIndex.swift in Sources */,
 				C1526F42A4FC7181836CFEDF /* LibraryScope.swift in Sources */,
