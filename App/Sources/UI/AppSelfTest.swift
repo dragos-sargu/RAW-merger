@@ -160,10 +160,45 @@ enum AppSelfTest {
         try? Renderer.renderRAW(raw, quality: 60, to: lowQ)
         let size = { (u: URL) in ((try? FileManager.default.attributesOfItem(atPath: u.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
         expect(size(lowQ) > 0 && size(lowQ) < size(out), "quality 60 is smaller than 90")
+        quality(raw, tmp)
         if let edit = samples.edit {
             let e = tmp.appendingPathComponent("edit.HEIC")
             do { try Renderer.encodeRenderedEdit(edit, quality: 90, to: e); expect(Renderer.hasTag(e), "an edited photo's copy is a tagged HEIC") }
             catch { expect(false, "edited photo encode: \(error)") }
+        }
+    }
+
+    /// S9: each crop is its own HEIC, the crops really differ from the original, and the default spot has detail.
+    static func quality(_ raw: URL, _ tmp: URL) {
+        let dir = tmp.appendingPathComponent("quality")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        guard let levels = try? QualityPreview.render(raw, dir: dir), levels.count == 5 else { expect(false, "quality samples render"); return }
+        expect(Set(levels.dropFirst().map(\.bytes)).count == 4 && levels[1].bytes < levels[4].bytes, "each quality is its own file, smaller at 60 than at 100")
+        let side = 240
+        let spot = QualityPreview.detailSpot(levels[0].image, side: side)
+        func crop(_ img: CGImage) -> [UInt8]? {
+            let x = min(max(Int(spot.x * Double(img.width)) - side / 2, 0), img.width - side)
+            let y = min(max(Int(spot.y * Double(img.height)) - side / 2, 0), img.height - side)
+            return img.cropping(to: CGRect(x: x, y: y, width: side, height: side)).flatMap(RenderLabModel.pixels)
+        }
+        func diff(_ a: [UInt8], _ b: [UInt8]) -> Double {
+            var s = 0; for i in stride(from: 0, to: min(a.count, b.count), by: 4) { s += abs(Int(a[i]) - Int(b[i])) + abs(Int(a[i+1]) - Int(b[i+1])) + abs(Int(a[i+2]) - Int(b[i+2])) }
+            return Double(s) / Double(a.count / 4 * 3)
+        }
+        if let o = crop(levels[0].image) {
+            let d = levels.dropFirst().compactMap { crop($0.image).map { diff(o, $0) } }
+            lines.append(String(format: "info  mean difference from the original at the default spot: 60 %.2f · 75 %.2f · 90 %.2f · 100 %.2f (of 255)", d[0], d[1], d[2], d[3]))
+            expect(d.count == 4 && d[0] > d[2] && d[2] > d[3], "lower quality differs more from the original")
+        }
+        // A photo that is flat except one textured corner: the spot lands in the texture.
+        let w = 800, h = 600
+        var px = [UInt8](repeating: 128, count: w * h)
+        for y in 300..<600 { for x in 400..<800 where (x + y) % 2 == 0 { px[y * w + x] = 250 } }
+        let synth = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                              bitmapInfo: CGImageAlphaInfo.none.rawValue)?.makeImage()
+        if let synth {
+            let p = QualityPreview.detailSpot(synth, side: 160)
+            expect(p.x > 0.5 && p.y > 0.5, "the default spot is where the detail is (bottom right in the test image)")
         }
     }
 

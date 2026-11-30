@@ -46,7 +46,6 @@ final class QualityPreview: ObservableObject {
     func useAnotherPhoto() {
         guard candidates.count > 1, !loading else { return }
         index = (index + 1) % candidates.count
-        center = CGPoint(x: 0.5, y: 0.5)
         Task { await load() }
     }
 
@@ -65,6 +64,7 @@ final class QualityPreview: ObservableObject {
             let made = try await Task.detached { try Self.render(raw, dir: dir) }.value
             rawBytes = item.rawBytes
             levels = made
+            if let original = made.first?.image { center = Self.detailSpot(original, side: SettingsView.cropPixels) }
         } catch {
             failure = "Couldn’t render a sample: \(error.localizedDescription)"
         }
@@ -89,6 +89,40 @@ final class QualityPreview: ObservableObject {
         return out
     }
 
+    /// The spot with the most fine detail (edges, texture), where compression shows first. Works on a full-size grey
+    /// copy, since fine detail disappears in a smaller one: for every 4th pixel, how much it differs from its right and
+    /// lower neighbours, summed per square of `side` pixels.
+    nonisolated static func detailSpot(_ image: CGImage, side: Int) -> CGPoint {
+        let w = image.width, h = image.height
+        guard w > side, h > side else { return CGPoint(x: 0.5, y: 0.5) }
+        var px = [UInt8](repeating: 0, count: w * h)
+        let drawn: Bool = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return CGPoint(x: 0.5, y: 0.5) }
+        let step = 4, half = side / 2
+        let cols = (w - 1) / half, rows = (h - 1) / half
+        var cell = [Int](repeating: 0, count: cols * rows)        // detail per half-square cell
+        for y in stride(from: 0, to: rows * half, by: step) {
+            let r = y * w
+            for x in stride(from: 0, to: cols * half, by: step) {
+                let v = Int(px[r + x])
+                cell[(y / half) * cols + x / half] += abs(v - Int(px[r + x + 1])) + abs(v - Int(px[r + w + x]))
+            }
+        }
+        var best = -1, bx = 0, by = 0
+        for cy in 0..<max(rows - 1, 1) { for cx in 0..<max(cols - 1, 1) {
+            let sum = cell[cy * cols + cx] + (cx + 1 < cols ? cell[cy * cols + cx + 1] : 0)
+                + (cy + 1 < rows ? cell[(cy + 1) * cols + cx] : 0) + (cx + 1 < cols && cy + 1 < rows ? cell[(cy + 1) * cols + cx + 1] : 0)
+            if sum > best { best = sum; bx = cx; by = cy }
+        } }
+        // Row 0 of the bitmap is the top of the photo, as in `cropping(to:)`.
+        return CGPoint(x: Double(bx * half + half) / Double(w), y: Double(by * half + half) / Double(h))
+    }
+
     /// A square of `side` pixels around `center`, at 100%.
     func crop(_ l: Level, side: Int) -> CGImage? {
         let w = l.image.width, h = l.image.height
@@ -104,7 +138,10 @@ final class QualityPreview: ObservableObject {
     }
 
     /// For the screenshot mode: levels made from local files.
-    func show(_ levels: [Level], rawBytes: Int64) { self.levels = levels; self.rawBytes = rawBytes }
+    func show(_ levels: [Level], rawBytes: Int64) {
+        self.levels = levels; self.rawBytes = rawBytes
+        if let o = levels.first?.image { center = Self.detailSpot(o, side: SettingsView.cropPixels) }
+    }
 }
 
 /// M12 Settings (S9): the native Settings window, quality only (0011 item 5).
