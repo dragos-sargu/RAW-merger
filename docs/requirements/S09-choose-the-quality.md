@@ -1,4 +1,4 @@
-# S9. Choose the quality
+# S9. Choose the quality and manage backups
 
 - **Requirement:** Accepted · **Build:** Planned
 - **Rests on:** 0009
@@ -15,3 +15,5 @@
 3. The comparison uses one of the owner's own photos (default: a recent pair), and the spot can be moved.
 4. A batch records the quality it was converted with; changing the setting doesn't change converted photos.
 5. Settings also holds RAW backup: on (default) or off, and its folder.
+6. Each run's backup is kept 10 days, then the app deletes it.
+7. Settings lists the backups: run date, photo count, size, days left, and the total. Each has Delete now (asks first) and View, which opens a gallery of the backed-up photos with Show in Finder.

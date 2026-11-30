@@ -31,7 +31,7 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | [S6](S06-free-the-space.md) | Delete the originals and free the space | Proposed | Planned | 0003, 0004, 0011 |
 | [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Proposed | Planned | 0004, 0011 |
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Planned | 0009 |
-| [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Planned | 0009 |
+| [S9](S09-choose-the-quality.md) | Choose the quality and manage backups | Accepted | Planned | 0009 |
 
 Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Accepted in the PRD review (PR #12, 2026-11-30). Edited photos (0007) have no story: they are excluded.
 

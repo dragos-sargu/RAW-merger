@@ -12,5 +12,5 @@
 
 1. The button says "Delete N originals…"; macOS asks first; only checked originals are included.
 2. The next step says the space is freed only after they are deleted from Recently Deleted, that they are the newest N there, and has Open Photos.
-3. The step completes by itself when the originals are gone from Recently Deleted, or by "Done" if the app can't see it.
+3. The step ends with a confirm button, "I've deleted them". Pressing it checks the originals are gone; if any are still there it says how many. The step also completes by itself when the app sees them gone.
 4. Done shows the space freed. The app never empties Recently Deleted itself.

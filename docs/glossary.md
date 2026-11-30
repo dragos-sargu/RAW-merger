@@ -18,7 +18,7 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Check** | Confirm a copy exists, holds no RAW, and has the original's date, place, favourite and albums | `verify` in code |
 | **Re-link** | Photos recognising a file it has seen before and attaching the old RAW to it. The reason an untouched JPEG can't be reused | |
 | **Delete originals** | Move originals whose copy passed its check to Recently Deleted. macOS asks first. Never "remove" | `deleteOriginals` |
-| **RAW backup** | Copies of the RAWs (and camera JPEGs) of a batch in a folder you choose, made before converting. On by default | |
+| **RAW backup** | Copies of the RAWs (and camera JPEGs) of a batch in a folder you choose, made before converting. On by default; kept 10 days | |
 | **Resume** / **Roll back** | The two ways out of an interrupted batch: continue from the journal, or delete the copies it made and leave originals as they were | |
 | **Quality** | The HEIC quality level of copies: 60, 75, 90 (default), 100 | |
 | **Recently Deleted** | Photos' album that keeps removed photos for 30 days. They still use iCloud space until you delete them from there | |

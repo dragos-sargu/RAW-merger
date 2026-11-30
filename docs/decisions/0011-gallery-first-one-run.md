@@ -18,11 +18,15 @@ Quality is picked automatically from Settings.
 2. **Select, then one button.** Click, shift-click, or a month's Select. A floating bar shows "N selected · X GB" and
    **Convert**. Up to 500 photos per run.
 3. **One progress screen** leads the run to the end: Convert → Check → Delete originals → Empty Recently Deleted →
-   Done. Only the current step has words and a button. Delete originals stays a button you press, and macOS asks
+   Done. Only the current step has words and a button. The Recently Deleted step ends with a confirm button
+   ("I've deleted them"): no app can delete from Recently Deleted, so the button records that you did it in Photos
+   and the app checks the originals are gone. Delete originals stays a button you press, and macOS asks
    (0004). Space and disk problems appear only when they block, as one line at Convert.
 4. **One run at a time, no history.** A run that didn't finish (power cut, quit, a step left undone) shows a banner
    on the gallery until it's resolved: **Resume** or **Undo** (0008's roll back).
 5. **Settings** holds Quality (with the comparison, 0009) and RAW backup (on, folder). Runs use them without asking.
+   **Backups are kept 10 days**, then removed by the app (this replaces 0008's "kept until the owner removes it").
+   Settings lists them (run date, photos, size, days left) with Delete now, and each opens a gallery of its photos.
 6. **Next-day check** runs by itself; you hear about it only if something's wrong, via a notification and the banner.
 7. Kept from 0010: RAW-only photos in v1; "Delete originals" wording; Automation permission asked only when a run has
    titles or keywords; hidden photos included.
@@ -44,4 +48,4 @@ Stories S1 and S3 rejected; S2, S4–S7 rewritten.
 ## Conflict check
 
 0004 (pick, check, confirm delete): kept, the Progress screen holds each step. 0008 (resume / roll back): kept, via the
-banner. 0009 (quality setting): kept. 0010: superseded; items 1, 6, 7, 8 carried over.
+banner; its backup retention changes to 10 days. 0009 (quality setting): kept. 0010: superseded; items 1, 6, 7, 8 carried over.
