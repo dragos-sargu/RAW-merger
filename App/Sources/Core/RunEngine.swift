@@ -319,8 +319,24 @@ final class RunEngine: ObservableObject {
         save()
     }
 
+    /// "Delete N originals" can wait for hours after the second check, and a copy can be deleted in Photos meanwhile.
+    /// An original still in the library is only offered if its copy passes now (0004 item 2).
+    private func recheckBeforeDelete() {
+        guard let j = journal else { return }
+        let presence = store.presence(of: j.deletable.map(\.originalID))
+        for idx in j.items.indices where presence[j.items[idx].originalID] == .inLibrary {
+            let it = j.items[idx]
+            let problems = it.copyID.map { store.check(copyID: $0, against: it.originalID) } ?? ["The copy is missing"]
+            guard !problems.isEmpty else { continue }
+            journal!.items[idx].step = .failed
+            journal!.items[idx].failure = problems.joined(separator: "; ")
+        }
+        save()
+    }
+
     /// Asks once, at once, for every checked original. macOS's dialog is the only confirmation (S6 #1).
     private func requestDelete() async {
+        recheckBeforeDelete()
         guard let j = journal else { return }
         let ids = j.deletable.map(\.originalID)
         guard !ids.isEmpty else {

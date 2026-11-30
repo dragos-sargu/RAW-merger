@@ -327,6 +327,21 @@ enum AppSelfTest {
         expect((s5.batchSizes.max() ?? 0) > 1, "copies are added to Photos several at a time (batches: \(s5.batchSizes))")
         expect(Set(e5.journal?.items.compactMap(\.copyID) ?? []).count == 14, "each copy belongs to its own original")
 
+        // A copy deleted in Photos after the second check, while "Delete N originals" waits: its original is kept.
+        let dir6 = tmp.appendingPathComponent("run6")
+        let s6 = FakePhotoStore(); s6.sampleRAW = raw
+        s6.addOriginal("g"); s6.addOriginal("h")
+        s6.declineNextDelete = true
+        let e6 = makeEngine(s6, dir6)
+        e6.start([item("g"), item("h")], quality: 90)
+        await waitIdle(e6)
+        if let copyG = e6.journal?.items.first(where: { $0.originalID == "g" })?.copyID { s6.photos[copyG]?.presence = .gone }
+        e6.retryDelete()
+        await waitIdle(e6, until: { $0.journal?.phase == .emptying })
+        expect(s6.deleteCalls.last == ["h"] && s6.photos["g"]?.presence == .inLibrary, "an original whose copy was deleted meanwhile is kept")
+        expect(e6.journal?.items.first { $0.originalID == "g" }?.step == .failed, "and it is counted as skipped")
+        e6.pause(); await waitIdle(e6)
+
         // Pause stops after the current photo.
         let dir3 = tmp.appendingPathComponent("run3")
         let s3 = FakePhotoStore(); s3.sampleRAW = raw
