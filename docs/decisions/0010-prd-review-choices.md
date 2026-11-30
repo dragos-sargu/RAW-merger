@@ -1,6 +1,6 @@
 # 0010. First-version flow choices from the PRD review
 
-- **Status:** Accepted · 2026-11-30 (PR #12)
+- **Status:** Superseded by 0011 · 2026-11-30
 - **Area:** product, design, safety
 - **Spec:** `docs/ux-flows.md`, `docs/ux-flow-review.md`
 

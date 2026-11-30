@@ -1,6 +1,6 @@
 # How we work: from an idea to a built feature
 
-For the owner. The same rules, written for Claude, are in `CLAUDE.md`. Same setup as RaceWatch.
+For the owner. The same rules, written for Claude, are in `CLAUDE.md`.
 
 ## The pieces
 

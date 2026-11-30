@@ -1,5 +1,9 @@
 # RAW Merger: user flows (detailed spec)
 
+> **Superseded in part by [0011](decisions/0011-gallery-first-one-run.md) (accepted):** the app is now a gallery, one
+> Convert button and one Progress screen; the Library, Review, Batches and History steps below are dropped. Kept for
+> the reasoning behind each step.
+
 Status: draft, 2026-11-29. The stories and acceptance criteria are in `requirements/` and the screen map in
 `screens.md`; this file is the step-by-step detail behind them. Built on [FINDINGS.md](FINDINGS.md) and
 [RISKS.md](RISKS.md). Nothing here is built yet. Questions marked **Q** were settled in the PRD review: see decisions 0008–0010.

@@ -11,14 +11,14 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Camera JPEG** | The JPEG/HEIC half of a pair, as the camera made it | Not the **camera preview** |
 | **Camera preview** | The small JPEG (1920×1440 on Panasonic) the camera hides inside a RAW file | Never offered as a conversion source |
 | **Apple render** | The image Apple's RAW engine makes from the RAW with default settings, as Photos shows a RAW-only photo | `CIRAWFilter` |
-| **Edited photo** | A photo with adjustments made in Photos (crop, light, filters). The Apple render ignores them | `adjustmentData` resource |
+| **Edited photo** | A photo with adjustments made in Photos (crop, light, filters). Its copy bakes the edit in | `adjustmentData` resource |
 | **Original** | The photo as it is in your library before conversion: the pair or RAW-only photo | |
 | **Copy** | The new photo RAW Merger makes from an original: one HEIC, no RAW | "JPEG-only copy" in the PoC code |
 | **Convert** | Make the copy of an original, with its metadata and albums. Deletes nothing | |
 | **Check** | Confirm a copy exists, holds no RAW, and has the original's date, place, favourite and albums | `verify` in code |
 | **Re-link** | Photos recognising a file it has seen before and attaching the old RAW to it. The reason an untouched JPEG can't be reused | |
 | **Delete originals** | Move originals whose copy passed its check to Recently Deleted. macOS asks first. Never "remove" | `deleteOriginals` |
-| **RAW backup** | Copies of the RAWs (and camera JPEGs) of a batch in a folder you choose, made before converting. On by default | |
+| **RAW backup** | A temporary copy of a photo's RAW, made just before it is converted and deleted once its copy passes the check | |
 | **Resume** / **Roll back** | The two ways out of an interrupted batch: continue from the journal, or delete the copies it made and leave originals as they were | |
 | **Quality** | The HEIC quality level of copies: 60, 75, 90 (default), 100 | |
 | **Recently Deleted** | Photos' album that keeps removed photos for 30 days. They still use iCloud space until you delete them from there | |
@@ -30,4 +30,5 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Shared Library** | iCloud Shared Library, a library several people add to and share. Its photos are skipped | `participatesInLibraryScope` (private) |
 | **Shared album** | An iCloud shared album. Its photos are separate copies, so converting never touches them | `albumCloudShared` |
 | **Album** | A regular album you made. A copy joins the same albums as its original | |
+| **Converted album** | "Converted by RAW Merger": every copy joins it, so converted photos are easy to find | |
 | **Saving** | RAW space freed minus HEIC space added, for a photo or a batch | |
