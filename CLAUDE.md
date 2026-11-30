@@ -105,6 +105,9 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
   in-memory library; never touches Photos; `reports/app-selftest.txt`) and `--screenshots` (draws every screen with the
   app's own views, no Screen Recording; real thumbnails, made-up runs; `reports/screenshots/`). Both write
   `reports/p2-done.txt` and quit. Launch with `open -n` so a running copy doesn't swallow the arguments.
+- `--render-timing` (files only) and `--scan-timing` (read-only) measure render and scan speed. Headless checks use a
+  temporary folder, never the real run's journal. Build into `build-dev` (`-derivedDataPath build-dev`) while the owner
+  may be running the app from `build`, so a rebuild never swaps the app under a running conversion.
 - `--poc` opens the PoC tabs instead of the gallery. In the app they are also in Window ▸ Test Lab (⌥⌘L), next to the
   manual scenarios the owner runs on the test album (step by step, power cut, Undo, next-day check).
 - Headless, read-only PoC checks: `--scan`, `--lab-status`, `--lab-verify`,
