@@ -1,6 +1,6 @@
 # 0007. Edited photos are skipped in the first version
 
-- **Status:** Accepted · 2026-11-30 (PR #12)
+- **Status:** Superseded by 0011 · 2026-11-30
 - **Area:** photos
 
 ## Context

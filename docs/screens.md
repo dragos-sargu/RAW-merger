@@ -18,19 +18,18 @@ flowchart LR
   M6 -->|Done| M3
   M3 -->|banner: Resume| M6
   M3 -->|banner: Undo, macOS confirms| M3
-  M3 -->|Settings| M12[M12 Settings]
+  M3 -.->|app menu, ⌘,| M12[M12 Settings]
 ```
 
 ## Screens
 
 | ID | Screen | Reached from | States | Actions → goes to | Status |
 |---|---|---|---|---|---|
-| M3 | Gallery | Launch; Done on M6 | No Photos access (one line + Allow access) / grid by month / selection with floating bar / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month) · Convert → M6 · Settings → M12 · Resume → M6 · Undo… → macOS confirm | Designed (S2, S4, S7, S8) |
+| M3 | Gallery | Launch; Done on M6 | No toolbar. No Photos access (one line + Allow access) / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month) · Convert → M6 · Resume → M6 · Undo… → macOS confirm | Designed (S2, S4, S7, S8) |
 | M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause) / checking (wait) / ready to delete (Delete N originals…) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause · Delete N originals… → macOS confirm · Open Photos · Done → M3 | Designed (S4, S5, S6) |
-| M12 | Settings | Gallery toolbar; ⌘, | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size. RAW backup: on/off, folder | Choose quality · Choose folder | Designed (S9) |
+| M12 | Settings | App menu, ⌘, (own window) | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size | Choose quality | Designed (S9) |
 | M1, M2, M4, M5, M7–M11 | — | Dropped or folded into M3/M6 by 0011 | | | — |
 
 ## Gaps
 
-- Edited photos ([0007](decisions/0007-edited-photos-are-skipped-in-v1.md)) are simply not shown.
 - The canvas uses placeholder tiles instead of real photos, and has no dark mode yet.

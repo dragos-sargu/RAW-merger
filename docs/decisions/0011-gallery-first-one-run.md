@@ -2,7 +2,7 @@
 
 - **Status:** Proposed · 2026-11-30
 - **Area:** product, design
-- **Supersedes:** 0010
+- **Supersedes:** 0010, 0007
 
 ## Context
 
@@ -13,10 +13,13 @@ Quality is picked automatically from Settings.
 ## Decision
 
 1. **The gallery is the app.** It opens on a grid of the photos that can be converted (RAW-only and RAW+JPEG/HEIC),
-   newest first, by month. Edited and Shared Library photos are not shown (0006, 0007). No stats, no quick picks,
-   no filters.
-2. **Select, then one button.** Click, shift-click, or a month's Select. A floating bar shows "N selected · X GB" and
-   **Convert**. Up to 500 photos per run.
+   newest first, by month. Shared Library photos are not shown (0006). No stats, no quick picks, no filters, no
+   toolbar: the photos run edge to edge under the window controls.
+2. **Select, then one button.** Click, shift-click, or a month's Select. A floating bar shows "N selected", the space
+   freed, the space the run needs on the way (extra iCloud for the copies until Recently Deleted is emptied; Mac disk
+   for downloads), and **Convert**. Up to 500 photos per run.
+2a. **Edited photos are included** (supersedes 0007): their copy is Photos' rendered edit (the content editing
+   input's full-size image), saved as HEIC at the chosen quality. The edit is baked in and can no longer be undone.
 3. **One progress screen** leads the run to the end: Convert → Check → Delete originals → Empty Recently Deleted →
    Done. Only the current step has words and a button. The Recently Deleted step ends with a confirm button
    ("I've deleted them"): no app can delete from Recently Deleted, so the button records that you did it in Photos
@@ -24,13 +27,21 @@ Quality is picked automatically from Settings.
    (0004). Space and disk problems appear only when they block, as one line at Convert.
 4. **One run at a time, no history.** A run that didn't finish (power cut, quit, a step left undone) shows a banner
    on the gallery until it's resolved: **Resume** or **Undo** (0008's roll back).
-5. **Settings** holds Quality (with the comparison, 0009) and RAW backup (on, folder). Runs use them without asking.
-   **The RAW backup is temporary**: it protects a run until the copies pass their check and the originals are in
-   Recently Deleted, then the app deletes it. From then on Recently Deleted is the safety net (30 days, restore by
-   hand in Photos). This replaces 0008's "kept until the owner removes it". No backup list in Settings.
+5. **Settings** is the native macOS Settings window (app menu, ⌘,) and holds only Quality (with the comparison,
+   0009). Runs use it without asking.
+5a. **The RAW backup is per photo and automatic**: a photo's RAW is copied to a temporary folder just before it is
+   converted and deleted as soon as its copy passes the check. Copying a 20 MB file takes a fraction of the render
+   time, so this costs nothing noticeable and needs at most a few photos' worth of disk. No setting, no folder to pick.
+   Recently Deleted is the safety net after that (30 days, restore by hand). This replaces 0008's backup folder.
+5b. **Converted photos are tagged**: every copy joins an album "Converted by RAW Merger" (PhotoKit, no extra
+   permission), and its file carries the app's XMP tag.
+5c. **Keep Recently Deleted clean**: originals are deleted only at the end, after every copy passed. Undo before that
+   deletes only this run's copies, which macOS also puts in Recently Deleted (no app can delete permanently); the
+   progress screen says how many and they are the newest items there. Resume is offered first so Undo is rarely needed.
 6. **Next-day check** runs by itself; you hear about it only if something's wrong, via a notification and the banner.
 7. Kept from 0010: RAW-only photos in v1; "Delete originals" wording; Automation permission asked only when a run has
    titles or keywords; hidden photos included.
+8. Space and disk problems appear only when they block, in the floating bar.
 
 ## Rejected
 
@@ -40,6 +51,10 @@ Quality is picked automatically from Settings.
 | Review screen before converting | Its facts are either obvious (count, size) or only matter when they block |
 | Batches / History | One run at a time; a failed run is handled by the banner |
 | Before/after preview per photo | Not needed to pick; quality is judged once in Settings |
+| A floating Settings button | Mac apps open Settings from the app menu and ⌘,; a button would be the only control on the gallery |
+| A backup folder kept for 10 days or a run | Originals stay untouched until the end and Recently Deleted keeps them 30 days; a long-lived copy only uses disk |
+| Tagging with a keyword | Needs the Automation permission for every run; an album needs none |
+| Deleting undone copies permanently | No API; macOS always moves them to Recently Deleted |
 
 ## Consequences
 

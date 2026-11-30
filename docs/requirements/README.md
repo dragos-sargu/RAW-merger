@@ -24,7 +24,7 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | # | Story | Requirement | Build | Rests on |
 |---|---|---|---|---|
 | [S1](S01-see-what-raws-cost-me.md) | See what my RAWs cost me | Rejected (0011, proposed) | — | 0011 |
-| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Proposed | Planned | 0004, 0006, 0007, 0011 |
+| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Proposed | Planned | 0004, 0006, 0011 |
 | [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Rejected (0011, proposed) | — | 0011 |
 | [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Proposed | Planned | 0003, 0004, 0008, 0009, 0011 |
 | [S5](S05-check-the-copies.md) | Check the copies | Proposed | Planned | 0004, 0011 |

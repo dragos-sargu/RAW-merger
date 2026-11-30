@@ -2,7 +2,7 @@
 
 - **Requirement:** Accepted · **Build:** Planned
 - **Rests on:** 0009
-- **Screens:** M12 Settings, from the gallery toolbar
+- **Screens:** M12 Settings (⌘,)
 
 **When** I care more about space or more about quality, **I want** to see what each quality level looks like and costs against the original, **so that** I choose well.
 

@@ -12,7 +12,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0004](0004-never-delete-blindly.md) | Never delete blindly: you pick, the copy is checked, you confirm | Accepted | safety |
 | [0005](0005-apple-raw-render-as-heic-90.md) | Copies are Apple's RAW render, saved as HEIC quality 90 | Superseded by 0009 | photos |
 | [0006](0006-shared-library-photos-are-skipped.md) | Shared Library photos are skipped | Accepted | photos, safety |
-| [0007](0007-edited-photos-are-skipped-in-v1.md) | Edited photos are skipped in the first version | Accepted | photos |
+| [0007](0007-edited-photos-are-skipped-in-v1.md) | Edited photos are skipped in the first version | Superseded by 0011 | photos |
 | [0008](0008-batches-survive-a-power-cut.md) | Batches survive a power cut: RAW backup on by default, resume or roll back | Accepted | safety |
 | [0009](0009-apple-render-quality-is-a-setting.md) | Apple render as HEIC; quality is a setting, 90 by default | Accepted | photos, design |
 | [0010](0010-prd-review-choices.md) | First-version flow choices from the PRD review | Superseded by 0011 | product, design, safety |

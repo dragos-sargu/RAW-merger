@@ -10,11 +10,12 @@
 
 ## Acceptance criteria
 
-1. Each photo's RAW (and camera JPEG) is copied to the RAW backup folder before it is converted, when backup is on (default). The app deletes the run's backup once its copies passed the check and its originals are in Recently Deleted.
-2. Each copy is one HEIC (Apple render, the quality from Settings, 90 by default) with the RAW's date, camera, lens and GPS, and the original's date, location, favourite, hidden flag, albums, title, caption and keywords.
-3. No copy is byte-identical to a file Photos already has. No original is changed during conversion.
-4. M6 shows "N of M" and a bar; Pause works. The Mac does not sleep while converting.
-5. A photo that fails is skipped and counted; its original is left alone.
-6. The journal is written before and after every step of every photo.
-7. If a run stops before Done (crash, power cut, quit, a step left undone), M3 shows a banner until it is resolved: "Last run didn't finish · N of M converted" with Resume and Undo….
-8. Resume continues from the journal without converting anything twice. Undo deletes the copies the run made (macOS confirms) and leaves the originals as they were; after originals were deleted, Undo first asks the owner to recover them in Photos.
+1. Each photo's RAW is copied to a temporary folder just before it is converted and deleted as soon as its copy passes the check; no more than a few photos are backed up at once.
+2. An edited photo's copy is Photos' rendered edit, saved as HEIC at the chosen quality. Every other copy is one HEIC (Apple render, the quality from Settings, 90 by default) with the RAW's date, camera, lens and GPS, and the original's date, location, favourite, hidden flag, albums, title, caption and keywords.
+3. Every copy joins the album "Converted by RAW Merger".
+4. No copy is byte-identical to a file Photos already has. No original is changed during conversion.
+5. M6 shows "N of M" and a bar; Pause works. The Mac does not sleep while converting.
+6. A photo that fails is skipped and counted; its original is left alone.
+7. The journal is written before and after every step of every photo.
+8. If a run stops before Done (crash, power cut, quit, a step left undone), M3 shows a banner until it is resolved: "Last run didn't finish · N of M converted" with Resume and Undo….
+9. Resume continues from the journal without converting anything twice. Undo deletes the copies the run made (macOS confirms; they go to Recently Deleted, and the banner says how many) and leaves the originals as they were; after originals were deleted, Undo first asks the owner to recover them in Photos.
