@@ -20,6 +20,7 @@ flowchart LR
   M3 -->|banner: Resume| M6
   M3 -->|banner: Undo, macOS confirms| M3
   M3 -.->|app menu, ⌘,| M12[M12 Settings]
+  M3 -.->|no keep album: sheet, 0015 Proposed| M3
 ```
 
 ## Screens
@@ -37,6 +38,7 @@ flowchart LR
   system appearance; screenshots of the built screens are in the build PR.
 - M6 has no list of skipped photos and why; the journal holds the reasons. Copies that fail their check stay in the
   library (in the converted album) until Undo or by hand. Issues #14 and #15.
+- Planned (0015, Proposed): M3 gets a keep album sheet (make the album / fill it / convert without keeping any) and greyed-out kept photos.
 - The PoC tabs open with the `--poc` launch argument, or in the Test lab (development only).
 
 ## Development tools (not part of the map)
