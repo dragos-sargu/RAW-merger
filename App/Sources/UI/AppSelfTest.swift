@@ -22,6 +22,7 @@ enum AppSelfTest {
         selection()
         navigation()
         estimates()
+        share()
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         journal(tmp)
@@ -61,6 +62,30 @@ enum AppSelfTest {
         expect(k.ids == Set(["p0", "p1", "p2", "p3"]), "shift-arrow extends the selection")
         k.keepOnly(["p0", "p1"])
         expect(k.ids == Set(["p0", "p1"]), "photos that left the gallery leave the selection")
+    }
+
+    /// 0013: what the Share extension sends, and how the app finds the originals.
+    static func share() {
+        let photos = [SharedPhoto(name: "IMG_1.jpeg", taken: 1_700_000_000.4, hasOffset: true, width: 10, height: 10, types: ["public.jpeg"])]
+        let back = SharePayload.url(photos).flatMap(SharePayload.photos(from:))
+        expect(back == photos, "the share link carries the photos to the app unchanged")
+        let (t, off) = SharePayload.captureTime("2023:11:14 22:13:20", subsec: "40", offset: "+00:00")
+        expect(off && abs((t ?? 0) - 1_700_000_000.4) < 0.001, "the capture time is read with its time zone and fractions")
+        let d = Date(timeIntervalSince1970: 1_700_000_000)
+        func lib(_ id: String, _ name: String, _ at: Date) -> LibraryItem {
+            LibraryItem(id: id, date: at, modified: nil, kind: .pair, rawFilename: name, rawBytes: 1, lossyBytes: 1, hasEdits: false,
+                        pixelWidth: 1, pixelHeight: 1, isShared: false)
+        }
+        let items = [lib("a", "IMG_1.DNG", d), lib("b", "IMG_2.DNG", d), lib("c", "P100.RW2", d.addingTimeInterval(60)), lib("e", "X.DNG", d.addingTimeInterval(500))]
+        let r = ShareMatcher.match([
+            SharedPhoto(name: "IMG_1.jpeg", taken: d.timeIntervalSince1970 + 0.3),        // same second as b too: the name decides
+            SharedPhoto(name: "P100.JPG", taken: d.timeIntervalSince1970 + 60),
+            SharedPhoto(name: "Other.jpeg", taken: d.timeIntervalSince1970 + 9999),       // no photo with a RAW then
+            SharedPhoto(name: "IMG_9.jpeg", taken: d.timeIntervalSince1970),              // two photos that second, neither named so
+            SharedPhoto(name: "X.heic", taken: nil),                                       // no date: the name alone, when unique
+        ], in: items)
+        expect(r.matched == ["a", "c", "e"], "shared photos are matched by capture time, then by name")
+        expect(r.notFound == 1 && r.ambiguous == 1, "a shared photo that fits none, or several, is left out")
     }
 
     static func navigation() {

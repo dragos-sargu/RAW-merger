@@ -51,6 +51,10 @@ final class AppModel: ObservableObject {
         for p in [library.objectWillChange, engine.objectWillChange, nextDay.objectWillChange] {
             p.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         }
+        library.$isScanning.removeDuplicates().sink { [weak self] scanning in
+            guard !scanning else { return }
+            Task { @MainActor in self?.libraryDidFinishScan() }
+        }.store(in: &bag)
         library.$months.sink { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -168,6 +172,42 @@ final class AppModel: ObservableObject {
         engine.finish()
         showingRun = false
         Task { await library.scan() }
+    }
+
+    // MARK: - Share from Photos (0013)
+
+    /// Photos shared while the library was still being read: matched again once the scan finishes.
+    private var pendingShare: [SharedPhoto]?
+
+    /// rawmerger://share from the Share extension: select the originals in the gallery. Nothing is converted until
+    /// the owner presses Convert (0004, 0013).
+    func handleShare(_ url: URL) {
+        guard let photos = SharePayload.photos(from: url) else { return }
+        try? FileManager.default.createDirectory(at: LaunchArgs.outputDir, withIntermediateDirectories: true)
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? enc.encode(photos).write(to: LaunchArgs.outputDir.appendingPathComponent("share-last.json"))
+        if library.isScanning || !library.hasScanned { pendingShare = photos }
+        applyShare(photos)
+    }
+
+    /// Called when a scan finishes.
+    func libraryDidFinishScan() {
+        if let p = pendingShare { pendingShare = nil; applyShare(p) }
+    }
+
+    private func applyShare(_ photos: [SharedPhoto]) {
+        let r = ShareMatcher.match(photos, in: library.ordered)
+        selection.clear()
+        selection.toggleGroup(r.matched)
+        if !showingRun { showingRun = engine.journal != nil && engine.isDriving }
+        var text = "Selected \(r.matched.count) of \(photos.count) \(photos.count == 1 ? "photo" : "photos") from Photos."
+        let left = r.notFound + r.ambiguous
+        if left > 0 {
+            text += " \(left) couldn't be matched (no RAW, in the Shared Library, or not found)."
+            if pendingShare != nil { text += " Still reading the library…" }
+        }
+        notice = text
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     static func openPhotos() {
