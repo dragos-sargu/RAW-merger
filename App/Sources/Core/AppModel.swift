@@ -29,7 +29,7 @@ final class AppModel: ObservableObject {
 
     init(store: PhotoStore, root: URL) {
         self.store = store
-        library = LibraryIndex(cacheURL: root.appendingPathComponent("library-cache.json"))
+        library = LibraryIndex(cacheURL: root.appendingPathComponent("library-cache-v2.json"))
         nextDay = NextDayStore(url: root.appendingPathComponent("next-day-checks.json"))
         engine = RunEngine(store: store, journals: JournalStore(url: root.appendingPathComponent("run-journal.json")),
                            workRoot: root.appendingPathComponent("Backup"), nextDay: nextDay)

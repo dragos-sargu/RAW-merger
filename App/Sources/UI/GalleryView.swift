@@ -27,6 +27,9 @@ struct GalleryView: View {
             VStack {
                 Banner(app: app).padding(.top, 10)
                 Spacer()
+                if library.isFirstLoad && library.isScanning && !library.months.isEmpty {
+                    StillLoading(progress: library.progress).padding(.bottom, app.selection.count > 0 ? 8 : 24)
+                }
                 if app.selection.count > 0 { SelectionBar(app: app).padding(.bottom, 24) }
             }
         }
@@ -35,6 +38,23 @@ struct GalleryView: View {
             Button("Open Photos") { AppModel.openPhotos() }
             Button("OK", role: .cancel) {}
         }
+    }
+}
+
+/// While the first scan is still finding photos: a small floating line instead of a full-screen loader, so the
+/// photos found so far can be browsed and picked.
+struct StillLoading: View {
+    let progress: Double
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text("Finding more photos with a RAW… \(Int(progress * 100))%")
+                .font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .floatingGlass(Capsule())
+        .accessibilityElement(children: .combine)
     }
 }
 
