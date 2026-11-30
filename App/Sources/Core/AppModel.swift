@@ -83,7 +83,6 @@ final class AppModel: ObservableObject {
 
     func convert() {
         guard bar().blocked == nil else { return }
-        engine.checkDelay = 300            // the Test lab may have shortened it
         engine.quitAfterNextCopy = false
         engine.start(selectedItems, quality: Self.quality)
         selection.clear()
