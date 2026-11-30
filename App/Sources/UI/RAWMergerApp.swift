@@ -9,11 +9,16 @@ struct RAWMergerApp: App {
     @StateObject private var lab: TestLabModel
 
     init() {
-        let app = AppModel(store: PhotoKitStore(), root: AppPaths.root)
+        // Checks and the PoC never use the real run's journal, so they can't touch a run going on in another copy
+        // of the app.
+        let root = (HeadlessDelegate.requested || LaunchArgs.pocMode)
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-headless-\(UUID().uuidString)")
+            : AppPaths.root
+        let app = AppModel(store: PhotoKitStore(), root: root)
         _app = StateObject(wrappedValue: app)
         _lab = StateObject(wrappedValue: TestLabModel(app: app))
         _preview = StateObject(wrappedValue: QualityPreview(library: app.library, store: app.store,
-                                                            cache: AppPaths.root.appendingPathComponent("Cache")))
+                                                            cache: root.appendingPathComponent("Cache")))
     }
 
     var body: some Scene {
@@ -66,7 +71,45 @@ struct RootView: View {
 /// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming || renderTiming }
+    static var renderTiming: Bool { CommandLine.arguments.contains("--render-timing") }
+
+    /// `--render-timing` (files only, never Photos): renders the render-test RAWs to HEIC 90 one at a time and three
+    /// at a time. Results: reports/render-timing.txt.
+    @MainActor static func timeRender(outputDir: URL) async {
+        let root = outputDir.appendingPathComponent("render-lab")
+        let raws = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []).compactMap { d in
+            ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).first { $0.lastPathComponent.hasPrefix("original.") }
+        }
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-timing-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        var lines = ["\(raws.count) RAWs"]
+        let t1 = Date()
+        for (i, r) in raws.enumerated() {
+            let t = Date(); try? Renderer.renderRAW(r, quality: 90, to: tmp.appendingPathComponent("s\(i).heic"))
+            lines.append(String(format: "  %@: %.2f s", r.deletingLastPathComponent().lastPathComponent, Date().timeIntervalSince(t)))
+        }
+        let serial = Date().timeIntervalSince(t1)
+        let t2 = Date()
+        let width = RunEngine.lookahead
+        await withTaskGroup(of: Void.self) { g in
+            var next = 0
+            for _ in 0..<width where next < raws.count {
+                let i = next, r = raws[i]; next += 1
+                g.addTask { try? Renderer.renderRAW(r, quality: 90, to: tmp.appendingPathComponent("p\(i).heic")) }
+            }
+            while await g.next() != nil {
+                guard next < raws.count else { continue }
+                let i = next, r = raws[i]; next += 1
+                g.addTask { try? Renderer.renderRAW(r, quality: 90, to: tmp.appendingPathComponent("p\(i).heic")) }
+            }
+        }
+        let parallel = Date().timeIntervalSince(t2)
+        lines.append(String(format: "one at a time: %.1f s (%.2f s per photo)", serial, serial / Double(max(raws.count, 1))))
+        lines.append(String(format: "%d at a time: %.1f s (%.2f s per photo)", width, parallel, parallel / Double(max(raws.count, 1))))
+        try? lines.joined(separator: "\n").write(to: outputDir.appendingPathComponent("render-timing.txt"), atomically: true, encoding: .utf8)
+        try? FileManager.default.removeItem(at: tmp)
+    }
     static var scanTiming: Bool { CommandLine.arguments.contains("--scan-timing") }
 
     /// `--scan-timing` (read-only): how long the gallery's scan takes with no cache, then with the cache, against
@@ -101,6 +144,7 @@ final class HeadlessDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
             if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            if Self.renderTiming { await Self.timeRender(outputDir: LaunchArgs.outputDir) }
             if Self.scanTiming { await Self.timeScan(outputDir: LaunchArgs.outputDir) }
             // Read-only PoC check; the PoC window may never open on launch, so it runs here.
             if LaunchArgs.labVerify { _ = LabModel(outputDir: LaunchArgs.outputDir).verify() }

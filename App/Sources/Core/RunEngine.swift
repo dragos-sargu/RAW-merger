@@ -102,16 +102,46 @@ final class RunEngine: ObservableObject {
         while let j = journal {
             switch j.phase {
             case .converting:
-                for idx in j.items.indices where ![.checked, .failed].contains(journal!.items[idx].step) {
-                    if pauseRequested { journal?.paused = true; save(); return }
-                    let t0 = Date()
-                    await process(idx)
-                    durations.append(Date().timeIntervalSince(t0))
-                    let left = journal!.items.filter { ![.checked, .failed].contains($0.step) }.count
-                    let recent = durations.suffix(10)
-                    secondsLeft = recent.reduce(0, +) / Double(recent.count) * Double(left)
-                    if left > 0, stopForStep(stepText(idx) + " Next: the next photo.") { return }
+                // A pipeline: the next few photos are backed up and rendered at once, while the ones already
+                // rendered are added to Photos in small batches, in order, then checked. Step mode: one at a time.
+                let todo = j.items.indices.filter { ![.checked, .failed].contains(journal!.items[$0].step) }
+                let stepping = j.stepMode == true
+                let window = stepping ? 1 : Self.lookahead
+                let batchSize = stepping ? 1 : Self.batchSize
+                var prepared: [Int: Task<Void, Never>] = [:]
+                var ready = Set<Int>()
+                func launch(_ k: Int) {
+                    guard k < todo.count, prepared[todo[k]] == nil else { return }
+                    let i = todo[k]
+                    prepared[i] = Task { await self.prepare(i); ready.insert(i) }
                 }
+                func drain() async { for t in prepared.values { await t.value } }
+                let started = Date()
+                var doneHere = 0
+                var batch: [Int] = []
+                func flush() async {
+                    guard !batch.isEmpty else { return }
+                    await finish(batch)
+                    doneHere += batch.count
+                    batch = []
+                    let left = journal!.items.filter { ![.checked, .failed].contains($0.step) }.count
+                    secondsLeft = Date().timeIntervalSince(started) / Double(max(doneHere, 1)) * Double(left)
+                }
+                for k in 0..<min(window, todo.count) { launch(k) }
+                for (k, idx) in todo.enumerated() {
+                    if pauseRequested { await flush(); await drain(); journal?.paused = true; save(); return }
+                    await prepared[idx]?.value
+                    if !stepping { launch(k + window) }
+                    batch.append(idx)
+                    let nextReady = k + 1 < todo.count && ready.contains(todo[k + 1])
+                    if batch.count >= batchSize || !nextReady {
+                        await flush()
+                        let left = journal!.items.filter { ![.checked, .failed].contains($0.step) }.count
+                        if left > 0, stopForStep(stepText(idx) + " Next: the next photo.") { await drain(); return }
+                    }
+                    if stepping { launch(k + 1) }
+                }
+                await flush()
                 secondsLeft = nil
                 journal?.phase = .checking
                 save()
@@ -155,75 +185,121 @@ final class RunEngine: ObservableObject {
 
     private func workDir(_ j: RunJournal) -> URL { workRoot.appendingPathComponent(j.id.uuidString) }
 
-    /// One photo, from wherever the journal says it got to.
-    private func process(_ idx: Int) async {
-        guard let j = journal else { return }
+    /// How many photos are backed up and rendered ahead of the ones being added to Photos. With `batchSize`, at most
+    /// 8 RAW backups (about 160 MB) are on disk at once: still "a few photos' worth" (0011 item 5a, S4 #1).
+    static let lookahead = 3
+    /// How many copies are added to Photos in one change.
+    static let batchSize = 5
+
+    private func paths(_ idx: Int) -> (dir: URL, raw: URL, heic: URL)? {
+        guard let j = journal else { return nil }
         let dir = workDir(j)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let item = j.items[idx]
-        let rawURL = dir.appendingPathComponent("\(idx)-\(item.rawFilename)")
-        let heicURL = dir.appendingPathComponent("\(idx)-\(item.copyFilename)")
-        func set(_ change: (inout RunJournal.Item) -> Void) { change(&journal!.items[idx]); save() }
-        func cleanUp() {
-            let fm = FileManager.default
-            for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent.hasPrefix("\(idx)-") {
-                try? fm.removeItem(at: u)
-            }
+        return (dir, dir.appendingPathComponent("\(idx)-\(item.rawFilename)"), dir.appendingPathComponent("\(idx)-\(item.copyFilename)"))
+    }
+
+    private func set(_ idx: Int, _ change: (inout RunJournal.Item) -> Void) {
+        guard journal != nil else { return }
+        change(&journal!.items[idx])
+        save()
+    }
+
+    /// Removes a photo's RAW backup and HEIC.
+    private func cleanUp(_ idx: Int) {
+        guard let p = paths(idx) else { return }
+        let fm = FileManager.default
+        for u in (try? fm.contentsOfDirectory(at: p.dir, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent.hasPrefix("\(idx)-") {
+            try? fm.removeItem(at: u)
         }
+    }
+
+    /// Steps 1–2 of one photo, from wherever the journal says it got to: the RAW backup (0011 item 5a), then the
+    /// HEIC (Apple render, or Photos' rendered edit; 0009, 0011 item 2a). Several photos can be here at once.
+    private func prepare(_ idx: Int) async {
+        guard let j = journal, let p = paths(idx) else { return }
+        try? FileManager.default.createDirectory(at: p.dir, withIntermediateDirectories: true)
+        let item = j.items[idx]
         let fm = FileManager.default
         do {
             // An interrupted add to Photos: adopt the copy it made, or make it again. Never two copies.
             if journal!.items[idx].step == .creating {
                 if let found = store.findCopy(of: item.originalID, filename: item.copyFilename) {
-                    set { $0.copyID = found; $0.step = .created }
-                } else {
-                    set { $0.step = .backedUp }
+                    set(idx) { $0.copyID = found; $0.step = .created }
+                    return
                 }
+                set(idx) { $0.step = .backedUp }
             }
-            // 1. The RAW backup, just before converting (0011 item 5a).
-            if [.pending, .backingUp].contains(journal!.items[idx].step) || (journal!.items[idx].step == .backedUp && !fm.fileExists(atPath: rawURL.path)) {
-                set { $0.step = .backingUp }
-                try await store.exportRAW(of: item.originalID, to: rawURL)
+            if [.pending, .backingUp].contains(journal!.items[idx].step) || (journal!.items[idx].step == .backedUp && !fm.fileExists(atPath: p.raw.path)) {
+                set(idx) { $0.step = .backingUp }
+                try await store.exportRAW(of: item.originalID, to: p.raw)
                 let needs = store.needsScriptMetadata(item.originalID)
-                set { $0.step = .backedUp; $0.needsScriptMetadata = needs }
+                set(idx) { $0.step = .backedUp; $0.needsScriptMetadata = needs }
             }
-            if journal!.items[idx].step == .rendered && !fm.fileExists(atPath: heicURL.path) { set { $0.step = .backedUp } }
-            // 2. The HEIC: Apple render, or Photos' rendered edit (0009, 0011 item 2a).
+            if journal!.items[idx].step == .rendered && !fm.fileExists(atPath: p.heic.path) { set(idx) { $0.step = .backedUp } }
             if journal!.items[idx].step == .backedUp {
-                if !fm.fileExists(atPath: rawURL.path) { try await store.exportRAW(of: item.originalID, to: rawURL) }
+                if !fm.fileExists(atPath: p.raw.path) { try await store.exportRAW(of: item.originalID, to: p.raw) }
                 let q = journal!.quality
+                let heic = p.heic, raw = p.raw
                 if item.hasEdits {
-                    let edit = dir.appendingPathComponent("\(idx)-edit")
+                    let edit = p.dir.appendingPathComponent("\(idx)-edit")
                     try await store.exportRenderedEdit(of: item.originalID, to: edit)
-                    try await Task.detached { try Renderer.encodeRenderedEdit(edit, quality: q, to: heicURL) }.value
+                    try await Task.detached(priority: .userInitiated) { try Renderer.encodeRenderedEdit(edit, quality: q, to: heic) }.value
                 } else {
-                    try await Task.detached { try Renderer.renderRAW(rawURL, quality: q, to: heicURL) }.value
+                    try await Task.detached(priority: .userInitiated) { try Renderer.renderRAW(raw, quality: q, to: heic) }.value
                 }
-                set { $0.step = .rendered }
-            }
-            // 3. The copy in Photos. The journal says "creating" first, so a crash here is found on resume.
-            if journal!.items[idx].step == .rendered {
-                set { $0.step = .creating }
-                let id = try await store.createCopy(of: item.originalID, file: heicURL, filename: item.copyFilename)
-                if quitAfterNextCopy { exit(0) }   // Test lab: a power cut before the journal records the copy
-                let bytes = ((try? fm.attributesOfItem(atPath: heicURL.path)[.size]) as? NSNumber)?.int64Value
-                journal!.lastCopyAt = Date()
-                set { $0.copyID = id; $0.copyBytes = bytes; $0.step = .created }
-            }
-            // 4. Title, caption, keywords, then the first check; the backup goes once it passes.
-            if journal!.items[idx].step == .created, let copyID = journal!.items[idx].copyID {
-                if journal!.items[idx].needsScriptMetadata { store.copyScriptMetadata(from: item.originalID, to: copyID) }
-                let problems = store.check(copyID: copyID, against: item.originalID)
-                if problems.isEmpty {
-                    set { $0.step = .checked }
-                } else {
-                    set { $0.step = .failed; $0.failure = problems.joined(separator: "; ") }
-                }
-                cleanUp()
+                set(idx) { $0.step = .rendered }
             }
         } catch {
-            set { $0.step = .failed; $0.failure = error.localizedDescription }
-            cleanUp()
+            set(idx) { $0.step = .failed; $0.failure = error.localizedDescription }
+            cleanUp(idx)
+        }
+    }
+
+    /// Steps 3–4 of a few photos, in order: the copies in Photos in one change (the journal says "creating" first,
+    /// so a crash here is found on resume), then for each: title, caption and keywords, and the first check; its
+    /// backup goes once it passes.
+    private func finish(_ idxs: [Int]) async {
+        guard journal != nil else { return }
+        let toCreate = idxs.filter { journal!.items[$0].step == .rendered }
+        if !toCreate.isEmpty {
+            for i in toCreate { journal!.items[i].step = .creating }
+            save()
+            let requests = toCreate.compactMap { i -> CopyRequest? in
+                guard let p = paths(i) else { return nil }
+                let it = journal!.items[i]
+                return CopyRequest(originalID: it.originalID, file: p.heic, filename: it.copyFilename)
+            }
+            var ids: [String]?
+            do { ids = try await store.createCopies(requests) } catch {
+                // One change failed as a whole: add them one at a time, so one bad photo doesn't skip the others.
+                ids = nil
+            }
+            if quitAfterNextCopy { exit(0) }   // Test lab: a power cut before the journal records the copies
+            for (n, i) in toCreate.enumerated() {
+                var id = ids?[n]
+                if id == nil {
+                    do { id = try await store.createCopy(of: requests[n].originalID, file: requests[n].file, filename: requests[n].filename) }
+                    catch { set(i) { $0.step = .failed; $0.failure = error.localizedDescription }; cleanUp(i); continue }
+                }
+                let bytes = ((try? FileManager.default.attributesOfItem(atPath: requests[n].file.path)[.size]) as? NSNumber)?.int64Value
+                journal!.items[i].copyID = id
+                journal!.items[i].copyBytes = bytes
+                journal!.items[i].step = .created
+            }
+            journal!.lastCopyAt = Date()
+            save()
+        }
+        for i in idxs where journal!.items[i].step == .created {
+            guard let copyID = journal!.items[i].copyID else { continue }
+            let it = journal!.items[i]
+            if it.needsScriptMetadata { store.copyScriptMetadata(from: it.originalID, to: copyID) }
+            let problems = store.check(copyID: copyID, against: it.originalID)
+            if problems.isEmpty {
+                set(i) { $0.step = .checked }
+            } else {
+                set(i) { $0.step = .failed; $0.failure = problems.joined(separator: "; ") }
+            }
+            cleanUp(i)
         }
     }
 

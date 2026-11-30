@@ -72,7 +72,7 @@ final class QualityPreview: ObservableObject {
 
     nonisolated static func render(_ raw: URL, dir: URL) throws -> [Level] {
         guard let f = CIRAWFilter(imageURL: raw), let img = f.outputImage,
-              let cg = CIContext().createCGImage(img, from: img.extent, format: .RGBA8,
+              let cg = Renderer.context.createCGImage(img, from: img.extent, format: .RGBA8,
                                                  colorSpace: CGColorSpace(name: CGColorSpace.displayP3)) else {
             throw Renderer.Failure.cannotRender
         }

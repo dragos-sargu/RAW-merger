@@ -47,6 +47,14 @@ final class FakePhotoStore: PhotoStore {
         return id
     }
 
+    private(set) var batchSizes: [Int] = []
+    func createCopies(_ requests: [CopyRequest]) async throws -> [String] {
+        batchSizes.append(requests.count)
+        var ids: [String] = []
+        for r in requests { ids.append(try await createCopy(of: r.originalID, file: r.file, filename: r.filename)) }
+        return ids
+    }
+
     func findCopy(of originalID: String, filename: String) -> String? {
         photos.first { $0.value.copyOf == originalID && $0.value.filename == filename && $0.value.presence == .inLibrary }?.key
     }

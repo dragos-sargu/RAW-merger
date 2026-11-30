@@ -314,6 +314,19 @@ enum AppSelfTest {
         let s4Journal = JournalStore(url: dir4.appendingPathComponent("run.json")).load()
         expect(s4Journal?.stepMode == true, "step mode survives a relaunch")
 
+        // The pipeline: several photos rendered at once, copies added to Photos in batches, each made once.
+        let dir5 = tmp.appendingPathComponent("run5")
+        let s5 = FakePhotoStore(); s5.sampleRAW = raw
+        let ids5 = (0..<14).map { "b\($0)" }
+        for id in ids5 { s5.addOriginal(id) }
+        let e5 = makeEngine(s5, dir5)
+        e5.start(ids5.map { item($0) }, quality: 90)
+        await waitIdle(e5, until: { $0.journal?.phase == .deleting || $0.journal?.phase == .emptying })
+        e5.pause(); await waitIdle(e5)
+        expect(s5.createCalls == 14 && (e5.journal?.converted ?? 0) == 14, "every photo gets exactly one copy through the pipeline")
+        expect((s5.batchSizes.max() ?? 0) > 1, "copies are added to Photos several at a time (batches: \(s5.batchSizes))")
+        expect(Set(e5.journal?.items.compactMap(\.copyID) ?? []).count == 14, "each copy belongs to its own original")
+
         // Pause stops after the current photo.
         let dir3 = tmp.appendingPathComponent("run3")
         let s3 = FakePhotoStore(); s3.sampleRAW = raw

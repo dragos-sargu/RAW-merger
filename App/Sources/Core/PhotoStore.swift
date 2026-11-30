@@ -15,6 +15,9 @@ protocol PhotoStore: AnyObject {
     /// Adds the copy to Photos with the original's date, place, favourite, hidden flag and albums, and to the
     /// converted album. Returns the copy's id.
     func createCopy(of originalID: String, file: URL, filename: String) async throws -> String
+    /// The same for several copies in one change to the library, which is much faster than one at a time. Returns
+    /// the copies' ids in order.
+    func createCopies(_ requests: [CopyRequest]) async throws -> [String]
     /// A copy of this original made by an earlier, interrupted attempt, if Photos has one.
     func findCopy(of originalID: String, filename: String) -> String?
     /// Copies title, caption and keywords (Photos AppleScript).
@@ -27,6 +30,16 @@ protocol PhotoStore: AnyObject {
     func presence(of ids: [String]) -> [String: PrivatePhotos.Presence]
     /// Whether Photos re-linked a RAW to this copy.
     func hasRAW(_ id: String) -> Bool
+}
+
+struct CopyRequest { let originalID: String; let file: URL; let filename: String }
+
+extension PhotoStore {
+    func createCopies(_ requests: [CopyRequest]) async throws -> [String] {
+        var ids: [String] = []
+        for r in requests { ids.append(try await createCopy(of: r.originalID, file: r.file, filename: r.filename)) }
+        return ids
+    }
 }
 
 enum PhotoStoreError: LocalizedError {
@@ -108,6 +121,46 @@ final class PhotoKitStore: PhotoStore {
         }
         guard let newID else { throw PhotoStoreError.noPlaceholder }
         return newID
+    }
+
+    func createCopies(_ requests: [CopyRequest]) async throws -> [String] {
+        if requests.count == 1 { return [try await createCopy(of: requests[0].originalID, file: requests[0].file, filename: requests[0].filename)] }
+        var originals: [PHAsset] = []
+        for r in requests {
+            guard let a = asset(r.originalID) else { throw PhotoStoreError.missing }
+            originals.append(a)
+        }
+        let albums = originals.map { PHAssetCollection.fetchAssetCollectionsContaining($0, with: .album, options: nil) }
+        let converted = ConvertedAlbum.find()
+        var newIDs: [String?] = Array(repeating: nil, count: requests.count)
+        try await PHPhotoLibrary.shared().performChanges {
+            var byAlbum: [String: (PHAssetCollection, [PHObjectPlaceholder])] = [:]
+            var all: [PHObjectPlaceholder] = []
+            for (i, r) in requests.enumerated() {
+                let original = originals[i]
+                let req = PHAssetCreationRequest.forAsset()
+                let opts = PHAssetResourceCreationOptions()
+                opts.originalFilename = r.filename
+                req.addResource(with: .photo, fileURL: r.file, options: opts)
+                req.creationDate = original.creationDate
+                req.location = original.location
+                req.isFavorite = original.isFavorite
+                req.isHidden = original.isHidden
+                guard let ph = req.placeholderForCreatedAsset else { continue }
+                newIDs[i] = ph.localIdentifier
+                all.append(ph)
+                albums[i].enumerateObjects { col, _, _ in
+                    guard col.canPerform(.addContent) else { return }
+                    byAlbum[col.localIdentifier, default: (col, [])].1.append(ph)
+                }
+            }
+            for (col, phs) in byAlbum.values { PHAssetCollectionChangeRequest(for: col)?.addAssets(phs as NSArray) }
+            let albumReq = converted.flatMap { PHAssetCollectionChangeRequest(for: $0) }
+                ?? PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: ConvertedAlbum.title)
+            albumReq.addAssets(all as NSArray)
+        }
+        guard !newIDs.contains(where: { $0 == nil }) else { throw PhotoStoreError.noPlaceholder }
+        return newIDs.map { $0! }
     }
 
     func findCopy(of originalID: String, filename: String) -> String? {

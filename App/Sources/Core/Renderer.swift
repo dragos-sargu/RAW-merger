@@ -9,6 +9,10 @@ enum Renderer {
     /// already seen, so Photos can't re-link the RAW (FINDINGS.md, S4 #4).
     static let creatorTool = "RAW Merger"
 
+    /// One Core Image context for every render: making one per photo costs time, and a context is safe to share
+    /// between threads. Intermediates aren't cached, since each RAW is rendered once.
+    static let context = CIContext(options: [.cacheIntermediates: false])
+
     enum Failure: LocalizedError {
         case cannotRender, cannotRead, cannotWrite
         var errorDescription: String? {
@@ -23,7 +27,7 @@ enum Renderer {
     /// Apple render (0009): `CIRAWFilter` defaults, Display P3, HEIC at `quality`, with the RAW's EXIF, GPS and TIFF.
     static func renderRAW(_ rawURL: URL, quality: Int, to out: URL) throws {
         guard let f = CIRAWFilter(imageURL: rawURL), let img = f.outputImage,
-              let cg = CIContext().createCGImage(img, from: img.extent, format: .RGBA8,
+              let cg = context.createCGImage(img, from: img.extent, format: .RGBA8,
                                                  colorSpace: CGColorSpace(name: CGColorSpace.displayP3)) else {
             throw Failure.cannotRender
         }
