@@ -5,7 +5,7 @@ import Foundation
 struct RunJournal: Codable, Equatable {
     enum Phase: String, Codable {
         case converting       // backup → copy → first check, photo by photo
-        case checking         // the check again after 5 minutes (S5 #2)
+        case checking         // every copy checked again before deleting (S5 #2, 0014)
         case deleting         // macOS asks to delete the checked originals (S6 #1)
         case emptying         // waiting for Recently Deleted to be emptied in Photos (S6 #2–3)
         case done
@@ -51,7 +51,7 @@ struct RunJournal: Codable, Equatable {
     var phase: Phase = .converting
     var paused = false
     var items: [Item]
-    /// When the last copy was made; the second check runs 5 minutes after it.
+    /// When the last copy was made.
     var lastCopyAt: Date?
     /// macOS's delete dialog was cancelled; the step waits with a button (S6 #1).
     var deleteDeclined = false

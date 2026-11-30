@@ -25,7 +25,6 @@ final class TestLabModel: ObservableObject {
     @Published private(set) var skippedShared = 0
     @Published private(set) var rows: [Row] = []
     @Published private(set) var log: [String] = []
-    @Published var skipWait = true
 
     let app: AppModel
     init(app: AppModel) { self.app = app }
@@ -164,7 +163,6 @@ final class TestLabModel: ObservableObject {
     func start(stepByStep: Bool, quitAfterFirstCopy: Bool = false) {
         refresh()
         guard canStart else { return }
-        engine.checkDelay = skipWait ? 5 : 300
         engine.quitAfterNextCopy = quitAfterFirstCopy
         app.notice = nil
         engine.start(items, quality: AppModel.quality, stepMode: stepByStep)
@@ -174,7 +172,6 @@ final class TestLabModel: ObservableObject {
     }
 
     func next() {
-        engine.checkDelay = skipWait ? 5 : 300
         note("Next step.")
         app.resumeRun()
         watch()
@@ -222,7 +219,7 @@ final class TestLabModel: ObservableObject {
         case .converting:
             return "Each converted photo has a new copy next to its original, with the same date: one HEIC, no RAW (Info ▸ the file name ends in .HEIC). It is in “\(ConvertedAlbum.title)” and in the original's albums, a favourite if the original is. The original still has its RAW and JPEG."
         case .checking:
-            return "Nothing changes in Photos. The app looks at the copies again after the wait, in case Photos re-links a RAW. No copy should show a RAW."
+            return "Nothing changes in Photos. The app looks at every copy again. No copy should show a RAW."
         case .deleting:
             return j.deleteDeclined ? "Nothing was deleted: the originals are still in the library. Press Next step to get macOS's dialog again."
                 : "macOS asks to delete \(j.deletable.count) photos. After Delete, the originals are the newest items in Recently Deleted."
@@ -268,7 +265,6 @@ struct TestLabView: View {
                         Button("Next step") { lab.next() }.buttonStyle(.borderedProminent)
                             .disabled(engine.journal == nil || engine.isDriving || engine.finished != nil)
                         Button("Pause") { lab.pause() }.disabled(!engine.isDriving)
-                        Toggle("Skip the 5-minute wait", isOn: $lab.skipWait)
                     }
                     HStack {
                         Button("Start and quit after the first copy (power cut)") { lab.start(stepByStep: true, quitAfterFirstCopy: true) }
