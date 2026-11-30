@@ -57,6 +57,9 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     /// How long the last scan took, for the scan-timing check.
     private(set) var lastScanSeconds: Double = 0
 
+    /// Called before the gallery is rebuilt, so the keep album is read again.
+    var onRebuild: () -> Void = {}
+
     private let cacheURL: URL
     private var cache = ScanCache()
     private var rescanTask: Task<Void, Never>?
@@ -136,6 +139,7 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
 
     private func apply(_ items: [LibraryItem]) {
         sharedLibraryKnown = !items.contains { $0.isShared == nil }
+        onRebuild()
         let visible = items.filter { $0.isShared != true }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         ordered = visible
