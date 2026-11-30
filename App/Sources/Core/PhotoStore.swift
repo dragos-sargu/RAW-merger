@@ -30,6 +30,9 @@ protocol PhotoStore: AnyObject {
     func presence(of ids: [String]) -> [String: PrivatePhotos.Presence]
     /// Whether Photos re-linked a RAW to this copy.
     func hasRAW(_ id: String) -> Bool
+    /// The photos in the keep album; nil when there is no keep album.
+    func keptIDs() -> Set<String>?
+    func createKeepAlbum() async throws
 }
 
 struct CopyRequest { let originalID: String; let file: URL; let filename: String }
@@ -217,6 +220,17 @@ final class PhotoKitStore: PhotoStore {
     }
 
     func presence(of ids: [String]) -> [String: PrivatePhotos.Presence] { PrivatePhotos.presence(of: ids) }
+
+    func keptIDs() -> Set<String>? {
+        let albums = KeepAlbum.find()
+        guard !albums.isEmpty else { return nil }
+        let o = PHFetchOptions(); o.includeHiddenAssets = true
+        var ids = Set<String>()
+        for a in albums { PHAsset.fetchAssets(in: a, options: o).enumerateObjects { p, _, _ in ids.insert(p.localIdentifier) } }
+        return ids
+    }
+
+    func createKeepAlbum() async throws { try await KeepAlbum.create() }
 
     func hasRAW(_ id: String) -> Bool {
         asset(id).map { PHAssetResource.assetResources(for: $0).contains(where: ResourceKinds.isRAW) } ?? false

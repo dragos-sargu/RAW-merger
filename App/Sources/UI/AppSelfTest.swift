@@ -29,6 +29,7 @@ enum AppSelfTest {
         render(samples, tmp)
         await engine(samples, tmp)
         await bar(tmp)
+        await keep(samples, tmp)
         try? FileManager.default.removeItem(at: tmp)
         let summary = failures == 0 ? "ALL PASSED (\(lines.count) checks)" : "\(failures) FAILED of \(lines.count)"
         lines.append(summary)
@@ -364,10 +365,75 @@ enum AppSelfTest {
         }
     }
 
+    // MARK: The keep album
+
+    static func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "rawmerger-selftest-\(UUID().uuidString)")! }
+
+    static func keep(_ samples: Samples, _ tmp: URL) async {
+        expect(KeepAlbum.matches(" raw ") && KeepAlbum.matches("RAW") && !KeepAlbum.matches("RAW pairs") && !KeepAlbum.matches(nil), "the keep album is named RAW, whatever the case")
+        let store = FakePhotoStore()
+        let app = AppModel(store: store, root: tmp.appendingPathComponent("keep"), defaults: scratchDefaults())
+        app.library.show([item("k1", date: Date()), item("k2", date: Date().addingTimeInterval(-60))])
+        app.askToKeepOnce()
+        expect(app.keepPrompt == .firstLaunch, "without a keep album, the app asks for one")
+        app.closeKeepPrompt(); app.askToKeepOnce()
+        expect(app.keepPrompt == nil, "it asks on launch only once")
+        app.selection.toggleGroup(app.order)
+        app.convert()
+        expect(app.keepPrompt == .beforeConvert && app.engine.journal == nil, "Convert asks while there is no keep album")
+        try? await app.createKeepAlbum()
+        expect(app.keptIDs == [], "creating the keep album works from the sheet")
+        app.convert()
+        expect(app.keepPrompt == .beforeConvert && app.engine.journal == nil, "Convert asks while the keep album is empty")
+        store.kept = ["k1"]
+        app.library.show([item("k1", date: Date()), item("k2", date: Date().addingTimeInterval(-60))])
+        expect(app.order == ["k1", "k2"], "photos in the keep album stay in the gallery")
+        expect(app.selection.ids == ["k2"], "a photo that joins the keep album leaves the selection")
+        app.selection.clear()
+        app.selection.click(0, in: app.order, shift: false)
+        expect(app.selection.count == 0, "a kept photo can't be clicked into the selection")
+        app.selection.click(1, in: app.order, shift: false); app.selection.click(0, in: app.order, shift: true)
+        expect(app.selection.ids == ["k2"], "shift-click skips kept photos")
+        app.selection.clear(); app.selection.toggleGroup(app.order)
+        expect(app.selection.ids == ["k2"], "a month's Select skips kept photos")
+        app.selection.move(to: 0, in: app.order, shift: false); app.selection.toggleFocused(in: app.order)
+        expect(!app.selection.contains("k1"), "the space bar can't select a kept photo")
+        app.convertWithoutKeeping()
+        expect(app.keepPrompt == nil, "Convert without keeping any stops asking")
+        await waitIdle(app.engine)
+
+        guard let raw = samples.raw else { return }
+        let s = FakePhotoStore(); s.sampleRAW = raw
+        for id in ["a", "b", "c"] { s.addOriginal(id) }
+        s.kept = ["a"]; s.declineNextDelete = true
+        let e = makeEngine(s, tmp.appendingPathComponent("keeprun"))
+        e.start([item("a"), item("b"), item("c")], quality: 90)
+        await waitIdle(e)
+        expect(e.journal?.items.map(\.originalID) == ["b", "c"], "a run never includes a photo in the keep album")
+        s.kept = ["a", "b"]
+        e.retryDelete()
+        await waitIdle(e, until: { $0.journal?.phase == .emptying })
+        expect(s.deleteCalls.last == ["c"] && s.photos["b"]?.presence == .inLibrary, "a photo that joins the keep album mid-run is not deleted")
+        e.pause(); await waitIdle(e)
+        let r = FakePhotoStore(); r.sampleRAW = raw; r.addOriginal("z"); r.kept = ["z"]
+        let dir = tmp.appendingPathComponent("keepresume")
+        try? JournalStore(url: dir.appendingPathComponent("run.json")).save(RunJournal(items: [item("z")], quality: 90))
+        let er = makeEngine(r, dir)
+        er.resume(); await waitIdle(er)
+        expect(r.createCalls == 0 && r.deleteCalls.isEmpty, "a photo that joins before its turn is not converted")
+        let nd = NextDayStore(url: tmp.appendingPathComponent("keepnext.json"))
+        nd.add(NextDayCheck(runID: UUID(), due: Date(), pairs: [.init(originalID: "a", copyID: "b")]))
+        s.photos["b"]?.hasRAW = false
+        nd.runDue(store: s, now: Date().addingTimeInterval(60), notify: false)
+        let before = s.deleteCalls.flatMap { $0 }.filter { $0 == "a" }.count
+        _ = await nd.deleteOriginalsAgain(store: s)
+        expect(nd.problem == nil && s.deleteCalls.flatMap { $0 }.filter { $0 == "a" }.count == before, "the next-day Delete again leaves kept photos alone")
+    }
+
     // MARK: S2 #5–7
 
     static func bar(_ tmp: URL) async {
-        let app = AppModel(store: FakePhotoStore(), root: tmp.appendingPathComponent("app"))
+        let app = AppModel(store: FakePhotoStore(), root: tmp.appendingPathComponent("app"), defaults: scratchDefaults())
         app.library.show((0..<501).map { item("i\($0)") })
         app.selection.toggleGroup(app.order)
         expect(app.bar(macFree: 1 << 40).blocked == "Up to 500 at a time", "over 500 disables Convert")

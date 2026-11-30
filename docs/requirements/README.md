@@ -24,14 +24,15 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | # | Story | Requirement | Build | Rests on |
 |---|---|---|---|---|
 | [S1](S01-see-what-raws-cost-me.md) | See what my RAWs cost me | Rejected (0011) | — | 0011 |
-| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Accepted | Works | 0004, 0006, 0011 |
+| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Accepted | Partly (#8 planned) | 0004, 0006, 0011, 0012 |
 | [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Rejected (0011) | — | 0011 |
-| [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Accepted | Works | 0003, 0004, 0008, 0009, 0011 |
-| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Works | 0004, 0011 |
+| [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Accepted | Partly (#10 planned) | 0003, 0004, 0008, 0009, 0011, 0012 |
+| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Works | 0004, 0011, 0014 |
 | [S6](S06-free-the-space.md) | Delete the originals and free the space | Accepted | Works | 0003, 0004, 0011 |
 | [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Accepted | Works | 0004, 0011 |
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Works | 0009 |
 | [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Works | 0009, 0011 |
+| [S10](S10-send-photos-from-apple-photos.md) | Send photos from Apple Photos | Accepted | Planned | 0004, 0011, 0013 |
 
 Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Accepted in the PRD review (PR #12, 2026-11-30). Edited photos (0007) have no story: they are excluded.
 
