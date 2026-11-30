@@ -53,7 +53,7 @@ enum Screenshots {
             j.items[i].secondCheckPassed = i < 410
         }
         j.phase = .checking
-        app.engine.show(j, countdown: 252)
+        app.engine.show(j)
         await shoot("5-progress-checking", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
         j.phase = .deleting; j.deleteDeclined = true
         app.engine.show(j)

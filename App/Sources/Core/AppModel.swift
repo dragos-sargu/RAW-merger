@@ -137,7 +137,6 @@ final class AppModel: ObservableObject {
             keepPrompt = .beforeConvert
             return
         }
-        engine.checkDelay = 300            // the Test lab may have shortened it
         engine.quitAfterNextCopy = false
         engine.start(selectedItems, quality: Self.quality)
         selection.clear()

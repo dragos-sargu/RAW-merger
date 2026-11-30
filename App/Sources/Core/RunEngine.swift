@@ -1,7 +1,7 @@
 import Foundation
 
 /// Runs one conversion from Convert to Done (0011 item 3): per photo, RAW backup → HEIC → copy in Photos → check →
-/// backup deleted; then the check again after 5 minutes; then macOS's delete dialog for the checked originals; then
+/// backup deleted; then every copy checked again (no wait, 0014); then macOS's delete dialog for the checked originals; then
 /// waiting for Recently Deleted to be emptied. Every step goes through the journal first, so Resume picks up where a
 /// crash or quit left off without converting anything twice (0008, S4).
 ///
@@ -27,7 +27,8 @@ final class RunEngine: ObservableObject {
     let workRoot: URL
     let nextDay: NextDayStore
     /// 300 in the app; 0 in the self-test.
-    var checkDelay: TimeInterval = 300
+    /// Seconds between the last copy and the second check. 0 since 0014 (provisional); kept so the wait can return.
+    var checkDelay: TimeInterval = 0
     var emptyPollInterval: TimeInterval = 10
 
     /// Test lab: what the run just did and what comes next, when it stopped in step mode.
@@ -147,7 +148,7 @@ final class RunEngine: ObservableObject {
                 secondsLeft = nil
                 journal?.phase = .checking
                 save()
-                if stopForStep("All photos converted. Next: the check again after the wait.") { return }
+                if stopForStep("All photos converted. Next: every copy is checked again.") { return }
             case .checking:
                 let due = (j.lastCopyAt ?? Date()).addingTimeInterval(checkDelay)
                 while Date() < due {
@@ -310,7 +311,7 @@ final class RunEngine: ObservableObject {
         }
     }
 
-    /// The check again, 5 minutes after the last copy, so a RAW Photos re-links late is caught (S5 #2).
+    /// The check again, after the last copy, so anything that changed during the run is caught (S5 #2, 0014).
     private func secondCheck() {
         guard let j = journal else { return }
         for idx in j.items.indices where j.items[idx].step == .checked && !j.items[idx].secondCheckPassed {
