@@ -17,6 +17,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0009](0009-apple-render-quality-is-a-setting.md) | Apple render as HEIC; quality is a setting, 90 by default | Accepted | photos, design |
 | [0010](0010-prd-review-choices.md) | First-version flow choices from the PRD review | Superseded by 0011 | product, design, safety |
 | [0011](0011-gallery-first-one-run.md) | Gallery first, one run at a time, nothing on screen that isn't needed | Accepted | product, design |
+| [0013](0013-share-from-photos-selects-in-the-gallery.md) | Share from Photos selects the photos in the gallery | Accepted | product, app, safety |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
 the owner already decided during the PoC; 0006 and 0007 are proposals for the PRD review.
