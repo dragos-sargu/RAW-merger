@@ -56,6 +56,8 @@ final class RunEngine: ObservableObject {
     // MARK: - Starting, pausing, resuming
 
     func start(_ items: [LibraryItem], quality: Int, stepMode: Bool = false) {
+        let kept = store.keptIDs() ?? []
+        let items = items.filter { !kept.contains($0.id) }
         guard journal == nil, !items.isEmpty, items.count <= SpaceEstimate.maxPerRun else { return }
         journal = RunJournal(items: items, quality: quality)
         if stepMode { journal?.stepMode = true }
@@ -220,6 +222,11 @@ final class RunEngine: ObservableObject {
         try? FileManager.default.createDirectory(at: p.dir, withIntermediateDirectories: true)
         let item = j.items[idx]
         let fm = FileManager.default
+        if item.copyID == nil, item.step != .creating, store.keptIDs()?.contains(item.originalID) == true {
+            set(idx) { $0.step = .failed; $0.failure = Self.keptReason }
+            cleanUp(idx)
+            return
+        }
         do {
             // An interrupted add to Photos: adopt the copy it made, or make it again. Never two copies.
             if journal!.items[idx].step == .creating {
@@ -319,8 +326,21 @@ final class RunEngine: ObservableObject {
         save()
     }
 
+    static let keptReason = "In your “\(KeepAlbum.title)” album, so it’s kept"
+
+    /// A photo can join the keep album after its copy was made. Its original is never offered for deletion.
+    private func dropKept() {
+        guard let j = journal, let kept = store.keptIDs() else { return }
+        for idx in j.items.indices where !j.items[idx].originalDeleted && kept.contains(j.items[idx].originalID) {
+            journal!.items[idx].step = .failed
+            journal!.items[idx].failure = Self.keptReason
+        }
+        save()
+    }
+
     /// Asks once, at once, for every checked original. macOS's dialog is the only confirmation (S6 #1).
     private func requestDelete() async {
+        dropKept()
         guard let j = journal else { return }
         let ids = j.deletable.map(\.originalID)
         guard !ids.isEmpty else {
