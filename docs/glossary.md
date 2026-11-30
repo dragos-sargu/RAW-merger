@@ -24,6 +24,8 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Recently Deleted** | Photos' album that keeps removed photos for 30 days. They still use iCloud space until you delete them from there | |
 | **Free the space** | Delete the removed originals from Recently Deleted, in Photos. No app can do this step | |
 | **Batch** | The photos you picked to convert together. Since 0011 the app calls one batch's trip from Convert to Done a **run** | |
+| **Cancel** | Stop a run on the Progress screen and undo it: its copies are deleted (to Recently Deleted), originals stay, backups go (0012) | `RunEngine.cancel` |
+| **Fetch** | Ask Photos to download a selected photo's original from iCloud before converting, in Photos' own storage (0012) | prefetch |
 | **Share** | Photos ▸ Share ▸ RAW Merger: sends the photos selected in Photos to the gallery's selection (0013) | Share extension, `rawmerger://share` |
 | **Run** | One conversion from Convert to Done: its photos, its quality and how far it got. One at a time (0011) | `RunJournal`, `RunEngine` |
 | **Journal** | The app's record, on disk, of each photo in a run and how far it got | `RunJournal`, `run-journal.json`; `lab-log.json` in the PoC |
