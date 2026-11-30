@@ -5,10 +5,12 @@ struct RAWMergerApp: App {
     @NSApplicationDelegateAdaptor(HeadlessDelegate.self) private var headless
     @StateObject private var app: AppModel
     @StateObject private var preview: QualityPreview
+    @StateObject private var lab: TestLabModel
 
     init() {
         let app = AppModel(store: PhotoKitStore(), root: AppPaths.root)
         _app = StateObject(wrappedValue: app)
+        _lab = StateObject(wrappedValue: TestLabModel(app: app))
         _preview = StateObject(wrappedValue: QualityPreview(library: app.library, store: app.store,
                                                             cache: AppPaths.root.appendingPathComponent("Cache")))
     }
@@ -31,6 +33,13 @@ struct RAWMergerApp: App {
         Settings {
             SettingsView(preview: preview)
         }
+
+        // Development tool, tucked in the Window menu: manual scenarios on the test album, and the PoC tabs.
+        Window("Test Lab", id: "test-lab") {
+            TestLabView(lab: lab)
+        }
+        .keyboardShortcut("l", modifiers: [.command, .option])
+        .defaultSize(width: 1100, height: 760)
     }
 }
 
@@ -53,16 +62,18 @@ struct RootView: View {
     }
 }
 
-/// Runs `--app-selftest` or `--screenshots` as soon as the app has launched, whether or not a window opens, writes
+/// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard Self.requested else { return }
         Task { @MainActor in
             if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
             if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            // Read-only PoC check; the PoC window may never open on launch, so it runs here.
+            if LaunchArgs.labVerify { _ = LabModel(outputDir: LaunchArgs.outputDir).verify() }
             try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
             NSApp.terminate(nil)
         }

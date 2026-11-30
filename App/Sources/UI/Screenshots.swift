@@ -81,6 +81,12 @@ enum Screenshots {
         }
         await shoot("9-settings", size: CGSize(width: 720, height: 300), titled: "Settings", SettingsView(preview: preview).background(Color(nsColor: .windowBackgroundColor)))
 
+        // Test lab (Window menu), reading the real test album; no run.
+        let lab = TestLabModel(app: app)
+        lab.refresh()
+        lab.note("Screenshot: nothing started.")
+        await shoot("10-test-lab", size: CGSize(width: 1100, height: 760), wait: 1.5, titled: "Test Lab", TestLabView(lab: lab).background(Color(nsColor: .windowBackgroundColor)))
+
         try? FileManager.default.removeItem(at: tmp)
         return "saved \(saved.count): " + saved.joined(separator: ", ")
     }

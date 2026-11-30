@@ -30,6 +30,12 @@ final class RunEngine: ObservableObject {
     var checkDelay: TimeInterval = 300
     var emptyPollInterval: TimeInterval = 10
 
+    /// Test lab: what the run just did and what comes next, when it stopped in step mode.
+    @Published private(set) var stoppedAt: String?
+    /// Test lab: quit the app right after the next copy is added to Photos, before the journal records it, as a
+    /// power cut would. Resume must then find that copy instead of making a second one.
+    var quitAfterNextCopy = false
+
     private var pauseRequested = false
     private var durations: [TimeInterval] = []
     private var activity: NSObjectProtocol?
@@ -49,9 +55,10 @@ final class RunEngine: ObservableObject {
 
     // MARK: - Starting, pausing, resuming
 
-    func start(_ items: [LibraryItem], quality: Int) {
+    func start(_ items: [LibraryItem], quality: Int, stepMode: Bool = false) {
         guard journal == nil, !items.isEmpty, items.count <= SpaceEstimate.maxPerRun else { return }
         journal = RunJournal(items: items, quality: quality)
+        if stepMode { journal?.stepMode = true }
         save()
         drive()
     }
@@ -61,6 +68,7 @@ final class RunEngine: ObservableObject {
         journal?.paused = false
         journal?.deleteDeclined = false
         deleteMessage = nil
+        stoppedAt = nil
         save()
         drive()
     }
@@ -102,10 +110,12 @@ final class RunEngine: ObservableObject {
                     let left = journal!.items.filter { ![.checked, .failed].contains($0.step) }.count
                     let recent = durations.suffix(10)
                     secondsLeft = recent.reduce(0, +) / Double(recent.count) * Double(left)
+                    if left > 0, stopForStep(stepText(idx) + " Next: the next photo.") { return }
                 }
                 secondsLeft = nil
                 journal?.phase = .checking
                 save()
+                if stopForStep("All photos converted. Next: the check again after the wait.") { return }
             case .checking:
                 let due = (j.lastCopyAt ?? Date()).addingTimeInterval(checkDelay)
                 while Date() < due {
@@ -116,6 +126,7 @@ final class RunEngine: ObservableObject {
                 secondCheck()
                 journal?.phase = .deleting
                 save()
+                if stopForStep("Checked again. Next: macOS asks to delete \(journal?.deletable.count ?? 0) originals.") { return }
             case .deleting:
                 if j.deleteDeclined { return }       // waits for "Delete N originals"
                 await requestDelete()
@@ -131,6 +142,15 @@ final class RunEngine: ObservableObject {
                 return
             }
         }
+    }
+
+    /// In step mode, stops the run here and says what happened and what's next.
+    private func stopForStep(_ what: String) -> Bool {
+        guard journal?.stepMode == true else { return false }
+        journal?.paused = true
+        save()
+        stoppedAt = what
+        return true
     }
 
     private func workDir(_ j: RunJournal) -> URL { workRoot.appendingPathComponent(j.id.uuidString) }
@@ -185,6 +205,7 @@ final class RunEngine: ObservableObject {
             if journal!.items[idx].step == .rendered {
                 set { $0.step = .creating }
                 let id = try await store.createCopy(of: item.originalID, file: heicURL, filename: item.copyFilename)
+                if quitAfterNextCopy { exit(0) }   // Test lab: a power cut before the journal records the copy
                 let bytes = ((try? fm.attributesOfItem(atPath: heicURL.path)[.size]) as? NSNumber)?.int64Value
                 journal!.lastCopyAt = Date()
                 set { $0.copyID = id; $0.copyBytes = bytes; $0.step = .created }
@@ -292,6 +313,13 @@ final class RunEngine: ObservableObject {
         finished = nil
         emptyMessage = nil
         deleteMessage = nil
+    }
+
+    private func stepText(_ idx: Int) -> String {
+        guard let it = journal?.items[idx] else { return "" }
+        let n = (journal?.processed ?? 0)
+        return it.step == .checked ? "Photo \(n) of \(journal?.total ?? 0) (\(it.rawFilename)) converted and checked; its RAW backup is deleted."
+            : "Photo \(n) of \(journal?.total ?? 0) (\(it.rawFilename)) skipped: \(it.failure ?? "")."
     }
 
     // MARK: - Undo (0008's roll back, 0011 item 5c)

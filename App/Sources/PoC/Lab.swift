@@ -329,6 +329,18 @@ final class LabModel: ObservableObject {
         try? enc.encode(rows).write(to: dir.appendingPathComponent("verify-report.json"))
         let ok = rows.filter(\.ok).count
         let states = Dictionary(grouping: rows, by: \.originalState).map { "\($0.value.count) \($0.key)" }.sorted().joined(separator: ", ")
+        // For a missing copy, look for any photo taken at the same moment, in case it came back under another ID.
+        var lookalikes: [String: [String]] = [:]
+        for r in rows where !r.copyFound {
+            guard let d = before[r.originalID]?.creationDate else { continue }
+            let o = PHFetchOptions()
+            o.includeHiddenAssets = true
+            o.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate <= %@", d.addingTimeInterval(-2) as NSDate, d.addingTimeInterval(2) as NSDate)
+            var found: [String] = []
+            PHAsset.fetchAssets(with: o).enumerateObjects { a, _, _ in found.append(a.localIdentifier + " " + Self.describe(a).joined(separator: " | ")) }
+            lookalikes[r.rawFilename] = found
+        }
+        try? enc.encode(lookalikes).write(to: dir.appendingPathComponent("verify-missing-lookalikes.json"))
         let summary = "\(ok) of \(rows.count) copies OK (found, JPEG-only, same date, in test album). Originals: \(states). Recently Deleted readable: \(!trashed.isEmpty)"
         try? summary.write(to: dir.appendingPathComponent("verify-summary.txt"), atomically: true, encoding: .utf8)
         status = summary

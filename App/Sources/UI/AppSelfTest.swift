@@ -254,6 +254,24 @@ enum AppSelfTest {
         expect(s2.photos["x"]?.presence == .inLibrary, "Undo leaves the originals as they were")
         expect(e2.journal == nil, "Undo clears the run")
 
+        // Test lab step-by-step mode: stops after each photo and before each step; deletes nothing until the end.
+        let dir4 = tmp.appendingPathComponent("run4")
+        let s4 = FakePhotoStore(); s4.sampleRAW = raw
+        s4.addOriginal("m"); s4.addOriginal("n")
+        let e4 = makeEngine(s4, dir4)
+        e4.start([item("m"), item("n")], quality: 90, stepMode: true)
+        await waitIdle(e4)
+        expect(e4.journal?.processed == 1 && e4.journal?.paused == true && e4.stoppedAt?.hasPrefix("Photo 1 of 2") == true, "step mode stops after the first photo")
+        e4.resume(); await waitIdle(e4)
+        expect(e4.journal?.phase == .checking && e4.stoppedAt?.hasPrefix("All photos converted") == true, "step mode stops before the check")
+        e4.resume(); await waitIdle(e4)
+        expect(e4.journal?.phase == .deleting && s4.deleteCalls.isEmpty, "step mode stops before macOS's delete dialog")
+        e4.resume(); await waitIdle(e4, until: { $0.journal?.phase == .emptying })
+        expect(s4.deleteCalls.count == 1 && Set(s4.deleteCalls[0]) == ["m", "n"], "the next step asks to delete the checked originals")
+        e4.pause(); await waitIdle(e4)
+        let s4Journal = JournalStore(url: dir4.appendingPathComponent("run.json")).load()
+        expect(s4Journal?.stepMode == true, "step mode survives a relaunch")
+
         // Pause stops after the current photo.
         let dir3 = tmp.appendingPathComponent("run3")
         let s3 = FakePhotoStore(); s3.sampleRAW = raw

@@ -57,6 +57,8 @@ struct RunJournal: Codable, Equatable {
     var deleteDeclined = false
     var deletedAt: Date?
     var doneAt: Date?
+    /// Test lab: stop after every photo and before every step, so the owner can look in Photos at each state.
+    var stepMode: Bool?
 
     init(items: [LibraryItem], quality: Int) {
         self.quality = quality
