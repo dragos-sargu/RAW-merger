@@ -1,4 +1,5 @@
 import SwiftUI
+import Photos
 
 @main
 struct RAWMergerApp: App {
@@ -65,13 +66,42 @@ struct RootView: View {
 /// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming }
+    static var scanTiming: Bool { CommandLine.arguments.contains("--scan-timing") }
+
+    /// `--scan-timing` (read-only): how long the gallery's scan takes with no cache, then with the cache, against
+    /// the old one-at-a-time scan on the newest 3,000 photos. Results: reports/scan-timing.txt.
+    @MainActor static func timeScan(outputDir: URL) async {
+        var lines: [String] = []
+        let serial = await Task.detached { () -> (Int, Double) in
+            let o = PHFetchOptions()
+            o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+            o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            o.fetchLimit = 3000
+            let r = PHAsset.fetchAssets(with: o)
+            let t = Date(); var n = 0
+            r.enumerateObjects { a, _, _ in if LibraryIndex.makeItem(a, shared: nil) != nil { n += 1 } }
+            return (r.count, Date().timeIntervalSince(t))
+        }.value
+        lines.append(String(format: "one at a time, newest %d photos: %.1f s", serial.0, serial.1))
+        let cold = await Task.detached { () -> (LibraryIndex.ScanCache, Double) in
+            let t = Date(); let c = LibraryIndex.runScan(cache: .init()) { _, _ in }; return (c, Date().timeIntervalSince(t))
+        }.value
+        lines.append(String(format: "new scan, no cache: %.1f s, %d photos with a RAW, %d without", cold.1, cold.0.items.count, cold.0.withoutRAW.count))
+        let warm = await Task.detached { () -> (Int, Double) in
+            let t = Date(); let c = LibraryIndex.runScan(cache: cold.0) { _, _ in }; return (c.items.count, Date().timeIntervalSince(t))
+        }.value
+        lines.append(String(format: "new scan, with cache: %.1f s, %d photos with a RAW", warm.1, warm.0))
+        try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        try? lines.joined(separator: "\n").write(to: outputDir.appendingPathComponent("scan-timing.txt"), atomically: true, encoding: .utf8)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard Self.requested else { return }
         Task { @MainActor in
             if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
             if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            if Self.scanTiming { await Self.timeScan(outputDir: LaunchArgs.outputDir) }
             // Read-only PoC check; the PoC window may never open on launch, so it runs here.
             if LaunchArgs.labVerify { _ = LabModel(outputDir: LaunchArgs.outputDir).verify() }
             try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)

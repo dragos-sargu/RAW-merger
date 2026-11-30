@@ -92,6 +92,13 @@ enum AppSelfTest {
                                          item("b", date: Date(timeIntervalSince1970: 1_679_000_000)),
                                          item("c", date: Date(timeIntervalSince1970: 1_670_000_000))])
         expect(groups.count == 2 && groups[0].items.count == 2, "photos group by month")
+        let mod = Date(timeIntervalSince1970: 1_700_000_000.123456)
+        let cached = LibraryItem(id: "c", date: mod, modified: mod, kind: .pair, rawFilename: "c.RW2", rawBytes: 1, lossyBytes: 1,
+                                 hasEdits: false, pixelWidth: 1, pixelHeight: 1, isShared: false)
+        let back = (try? JSONEncoder().encode(LibraryIndex.ScanCache(items: [cached], withoutRAW: ["p": mod.timeIntervalSince1970])))
+            .flatMap { try? JSONDecoder().decode(LibraryIndex.ScanCache.self, from: $0) }
+        expect(back?.items.first?.modified == mod && back?.withoutRAW["p"] == mod.timeIntervalSince1970,
+               "the library cache keeps modification dates exactly, so unchanged photos aren't read again")
     }
 
     // MARK: S4 #7

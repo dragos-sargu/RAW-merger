@@ -15,8 +15,8 @@ enum Screenshots {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-shots-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         // Start from the real library cache so the scan is quick.
-        try? FileManager.default.copyItem(at: AppPaths.root.appendingPathComponent("library-cache.json"),
-                                          to: tmp.appendingPathComponent("library-cache.json"))
+        try? FileManager.default.copyItem(at: AppPaths.root.appendingPathComponent("library-cache-v2.json"),
+                                          to: tmp.appendingPathComponent("library-cache-v2.json"))
         let store = FakePhotoStore()
         GlassCapture.solid = true
         NSApp.setActivationPolicy(.regular)
