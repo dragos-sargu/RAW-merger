@@ -1,6 +1,6 @@
 # S7. Make sure nothing came back
 
-- **Requirement:** Accepted (0011) · **Build:** Planned
+- **Requirement:** Accepted (0011) · **Build:** Works
 - **Rests on:** 0004, 0011
 - **Screens:** M3 banner
 

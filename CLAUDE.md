@@ -101,7 +101,12 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
 - Project: `xcodegen generate` (from `project.yml`), then
   `xcodebuild -project RAWMerger.xcodeproj -scheme RAWMerger -derivedDataPath build -allowProvisioningUpdates build`.
 - Run: `open build/Build/Products/Debug/RAWMerger.app --args --out "$PWD/reports"` (reports/ is gitignored).
-- Headless, read-only checks (launch arguments, results in `reports/`): `--scan`, `--lab-status`, `--lab-verify`,
+- App checks (launch arguments, results in `reports/`): `--app-selftest` (logic, render and the whole run against an
+  in-memory library; never touches Photos; `reports/app-selftest.txt`) and `--screenshots` (draws every screen with the
+  app's own views, no Screen Recording; real thumbnails, made-up runs; `reports/screenshots/`). Both write
+  `reports/p2-done.txt` and quit. Launch with `open -n` so a running copy doesn't swallow the arguments.
+- `--poc` opens the PoC tabs instead of the gallery.
+- Headless, read-only PoC checks: `--scan`, `--lab-status`, `--lab-verify`,
   `--p2-meta-scan`, `--p2-library-scope`, `--render-samples`, `--render-selftest`, `--conversion-dryrun`.
   Each writes `reports/p2-done.txt` when finished where noted in `RAWMergerApp.swift`.
 - Never use `screencapture` or System Events scripting to check the UI: they trigger Screen Recording and

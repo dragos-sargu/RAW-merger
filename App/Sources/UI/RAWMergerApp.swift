@@ -1,0 +1,70 @@
+import SwiftUI
+
+@main
+struct RAWMergerApp: App {
+    @NSApplicationDelegateAdaptor(HeadlessDelegate.self) private var headless
+    @StateObject private var app: AppModel
+    @StateObject private var preview: QualityPreview
+
+    init() {
+        let app = AppModel(store: PhotoKitStore(), root: AppPaths.root)
+        _app = StateObject(wrappedValue: app)
+        _preview = StateObject(wrappedValue: QualityPreview(library: app.library, store: app.store,
+                                                            cache: AppPaths.root.appendingPathComponent("Cache")))
+    }
+
+    var body: some Scene {
+        WindowGroup("RAW Merger") {
+            if LaunchArgs.pocMode {
+                PoCRoot().frame(minWidth: 820, minHeight: 560)
+            } else if HeadlessDelegate.requested {
+                Text("Running checks…").padding(40)
+            } else {
+                RootView(app: app)
+                    .frame(minWidth: 720, minHeight: 480)
+                    .task { await app.launch() }
+            }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1280, height: 800)
+
+        Settings {
+            SettingsView(preview: preview)
+        }
+    }
+}
+
+/// M3 Gallery, or M6 Progress while a run is on screen.
+struct RootView: View {
+    @ObservedObject var app: AppModel
+
+    var body: some View {
+        Group {
+            if app.showingRun && (app.engine.journal != nil || app.engine.finished != nil) {
+                RunView(app: app)
+            } else {
+                GalleryView(app: app)
+            }
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onReceive(Timer.publish(every: 3600, on: .main, in: .common).autoconnect()) { _ in
+            app.nextDay.runDue(store: app.store)   // S7: about a day after a run
+        }
+    }
+}
+
+/// Runs `--app-selftest` or `--screenshots` as soon as the app has launched, whether or not a window opens, writes
+/// the results to the reports folder, then quits.
+final class HeadlessDelegate: NSObject, NSApplicationDelegate {
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard Self.requested else { return }
+        Task { @MainActor in
+            if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
+            if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+        }
+    }
+}

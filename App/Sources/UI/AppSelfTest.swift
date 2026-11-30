@@ -1,0 +1,288 @@
+import Foundation
+import ImageIO
+
+/// `--app-selftest`: checks the app's logic headless, against an in-memory library and the render-test samples in
+/// reports/render-lab. Never touches the Photos library. Results: reports/app-selftest.txt.
+@MainActor
+enum AppSelfTest {
+    nonisolated static var requested: Bool { CommandLine.arguments.contains("--app-selftest") }
+
+    private static var lines: [String] = []
+    private static var failures = 0
+
+    private static func expect(_ ok: Bool, _ what: String) {
+        lines.append((ok ? "ok    " : "FAIL  ") + what)
+        if !ok { failures += 1 }
+        try? lines.joined(separator: "\n").write(to: LaunchArgs.outputDir.appendingPathComponent("app-selftest.partial.txt"), atomically: true, encoding: .utf8)
+    }
+
+    static func run(outputDir: URL) async -> String {
+        lines = []; failures = 0
+        expect(true, "self-test started")
+        selection()
+        navigation()
+        estimates()
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-selftest-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        journal(tmp)
+        let samples = sampleFiles(outputDir)
+        render(samples, tmp)
+        await engine(samples, tmp)
+        await bar(tmp)
+        try? FileManager.default.removeItem(at: tmp)
+        let summary = failures == 0 ? "ALL PASSED (\(lines.count) checks)" : "\(failures) FAILED of \(lines.count)"
+        lines.append(summary)
+        try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        try? lines.joined(separator: "\n").write(to: outputDir.appendingPathComponent("app-selftest.txt"), atomically: true, encoding: .utf8)
+        return summary
+    }
+
+    // MARK: S2 #4
+
+    static func selection() {
+        let order = (0..<10).map { "p\($0)" }
+        var s = Selection()
+        s.click(2, in: order, shift: false)
+        expect(s.ids == ["p2"], "click selects one photo")
+        s.click(5, in: order, shift: true)
+        expect(s.ids == Set(["p2", "p3", "p4", "p5"]), "shift-click selects the range")
+        s.click(3, in: order, shift: false)
+        expect(!s.contains("p3") && s.count == 3, "click again deselects")
+        s.toggleGroup(["p6", "p7"])
+        expect(s.contains("p6") && s.contains("p7"), "month Select selects the month")
+        s.toggleGroup(["p6", "p7"])
+        expect(!s.contains("p6") && !s.contains("p7"), "month Select on a full month deselects it")
+        var k = Selection()
+        k.move(to: 0, in: order, shift: false)
+        k.toggleFocused(in: order)
+        expect(k.ids == ["p0"], "space selects the focused photo")
+        k.move(to: 3, in: order, shift: true)
+        expect(k.ids == Set(["p0", "p1", "p2", "p3"]), "shift-arrow extends the selection")
+        k.keepOnly(["p0", "p1"])
+        expect(k.ids == Set(["p0", "p1"]), "photos that left the gallery leave the selection")
+    }
+
+    static func navigation() {
+        let sizes = [7, 3]   // 4 columns: month A rows [0-3][4-6], month B [7-9]
+        expect(GridNavigation.target(from: 1, .down, monthSizes: sizes, columns: 4) == 5, "down within a month")
+        expect(GridNavigation.target(from: 3, .down, monthSizes: sizes, columns: 4) == 6, "down to a short last row")
+        expect(GridNavigation.target(from: 5, .down, monthSizes: sizes, columns: 4) == 8, "down into the next month keeps the column")
+        expect(GridNavigation.target(from: 9, .up, monthSizes: sizes, columns: 4) == 6, "up into the previous month's last row")
+        expect(GridNavigation.target(from: 0, .up, monthSizes: sizes, columns: 4) == 0, "up at the top stays")
+        expect(GridNavigation.target(from: 9, .right, monthSizes: sizes, columns: 4) == 9, "right at the end stays")
+    }
+
+    // MARK: S2 #5
+
+    static func item(_ id: String, raw: Int64 = 20_000_000, lossy: Int64 = 8_000_000, kind: LibraryItem.Kind = .pair,
+                     edits: Bool = false, shared: Bool? = false, date: Date = Date()) -> LibraryItem {
+        LibraryItem(id: id, date: date, modified: nil, kind: kind, rawFilename: "P\(id).RW2", rawBytes: raw,
+                    lossyBytes: kind == .pair ? lossy : 0, hasEdits: edits, pixelWidth: 5184, pixelHeight: 3888, isShared: shared)
+    }
+
+    static func estimates() {
+        let s = SpaceEstimate.summary([item("1"), item("2", kind: .rawOnly)], quality: 90)
+        let copy = Int64(5184.0 * 3888.0 * 0.22)
+        expect(s.count == 2, "estimate counts the photos")
+        expect(s.iCloudNeeded == 2 * copy, "iCloud needed is the copies' size")
+        expect(s.freed == 28_000_000 + 20_000_000 - 2 * copy, "freed is originals minus copies")
+        expect(s.macNeeded > s.iCloudNeeded, "Mac needs room for downloads too")
+        expect(SpaceEstimate.copyBytes(item("x"), quality: 60) < SpaceEstimate.copyBytes(item("x"), quality: 100), "lower quality, smaller copy")
+        let groups = LibraryIndex.group([item("a", date: Date(timeIntervalSince1970: 1_680_000_000)),
+                                         item("b", date: Date(timeIntervalSince1970: 1_679_000_000)),
+                                         item("c", date: Date(timeIntervalSince1970: 1_670_000_000))])
+        expect(groups.count == 2 && groups[0].items.count == 2, "photos group by month")
+    }
+
+    // MARK: S4 #7
+
+    static func journal(_ tmp: URL) {
+        let store = JournalStore(url: tmp.appendingPathComponent("j/run.json"))
+        var j = RunJournal(items: [item("1"), item("2")], quality: 75)
+        j.items[0].step = .creating
+        do { try store.save(j) } catch { expect(false, "journal saves: \(error)") }
+        let back = store.load()
+        expect(back == j, "journal reads back what was written")
+        expect(back?.quality == 75, "a run records its quality")
+        store.remove()
+        expect(store.load() == nil, "journal removed")
+    }
+
+    // MARK: Render (0009, 0011 item 5b)
+
+    struct Samples { var raw: URL?; var edit: URL? }
+
+    static func sampleFiles(_ outputDir: URL) -> Samples {
+        let root = outputDir.appendingPathComponent("render-lab")
+        var s = Samples()
+        for d in (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+            let files = (try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []
+            if s.raw == nil, let r = files.first(where: { $0.lastPathComponent.lowercased().hasPrefix("original.") && $0.pathExtension.lowercased() == "rw2" }) { s.raw = r }
+            if s.edit == nil, let c = files.first(where: { $0.lastPathComponent.hasPrefix("camera.") }) { s.edit = c }
+        }
+        if s.raw == nil {
+            for d in (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
+                if let r = ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).first(where: { $0.lastPathComponent.hasPrefix("original.") }) { s.raw = r; break }
+            }
+        }
+        return s
+    }
+
+    static func render(_ samples: Samples, _ tmp: URL) {
+        guard let raw = samples.raw else { expect(false, "no RAW sample in reports/render-lab (run --render-samples first)"); return }
+        let out = tmp.appendingPathComponent("copy.HEIC")
+        do {
+            try Renderer.renderRAW(raw, quality: 90, to: out)
+            expect(true, "Apple render writes a HEIC")
+        } catch { expect(false, "Apple render: \(error)"); return }
+        expect(Renderer.hasTag(out), "the copy carries the RAW Merger XMP tag")
+        let props = CGImageSourceCreateWithURL(out as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
+        let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any]
+        let rawProps = CGImageSourceCreateWithURL(raw as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
+        let rawExif = rawProps[kCGImagePropertyExifDictionary] as? [CFString: Any]
+        expect(exif?[kCGImagePropertyExifDateTimeOriginal] as? String == rawExif?[kCGImagePropertyExifDateTimeOriginal] as? String && exif?[kCGImagePropertyExifDateTimeOriginal] != nil,
+               "the copy keeps the RAW's capture date")
+        expect((props[kCGImagePropertyGPSDictionary] != nil) == (rawProps[kCGImagePropertyGPSDictionary] != nil), "GPS carried over when the RAW has it")
+        let tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        expect(tiff?[kCGImagePropertyTIFFModel] as? String == (rawProps[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String,
+               "camera model carried over")
+        expect((props[kCGImagePropertyOrientation] as? Int ?? 1) == 1, "pixels are upright")
+        let rawData = try? Data(contentsOf: raw), copyData = try? Data(contentsOf: out)
+        expect(rawData != copyData, "the copy is not byte-identical to the RAW")
+        let lowQ = tmp.appendingPathComponent("q60.HEIC")
+        try? Renderer.renderRAW(raw, quality: 60, to: lowQ)
+        let size = { (u: URL) in ((try? FileManager.default.attributesOfItem(atPath: u.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
+        expect(size(lowQ) > 0 && size(lowQ) < size(out), "quality 60 is smaller than 90")
+        if let edit = samples.edit {
+            let e = tmp.appendingPathComponent("edit.HEIC")
+            do { try Renderer.encodeRenderedEdit(edit, quality: 90, to: e); expect(Renderer.hasTag(e), "an edited photo's copy is a tagged HEIC") }
+            catch { expect(false, "edited photo encode: \(error)") }
+        }
+    }
+
+    // MARK: S4–S7 with an in-memory library
+
+    static func makeEngine(_ store: FakePhotoStore, _ dir: URL) -> RunEngine {
+        let nd = NextDayStore(url: dir.appendingPathComponent("next.json"))
+        let e = RunEngine(store: store, journals: JournalStore(url: dir.appendingPathComponent("run.json")),
+                          workRoot: dir.appendingPathComponent("Backup"), nextDay: nd)
+        e.checkDelay = 0
+        e.emptyPollInterval = 0.01
+        return e
+    }
+
+    static func engine(_ samples: Samples, _ tmp: URL) async {
+        guard let raw = samples.raw else { return }
+        // Happy path, with one failing export and one copy whose RAW comes back.
+        let dir = tmp.appendingPathComponent("run1")
+        let store = FakePhotoStore()
+        store.sampleRAW = raw
+        store.sampleEdit = samples.edit
+        for id in ["a", "b", "c", "d"] { store.addOriginal(id) }
+        store.failExport = ["b"]
+        store.relinkRAW = ["c"]
+        store.scriptMetadata = ["a"]
+        store.declineNextDelete = true
+        let e = makeEngine(store, dir)
+        e.start([item("a"), item("b"), item("c"), item("d", edits: samples.edit != nil)], quality: 90)
+        await waitIdle(e)
+        let j = e.journal
+        expect(j?.phase == .deleting && j?.deleteDeclined == true, "cancelling macOS's dialog leaves the run waiting on Delete originals")
+        expect(store.deleteCalls.first.map(Set.init) == Set(["a", "d"]), "only originals whose copy passed are offered for deletion")
+        expect(j?.items.first { $0.originalID == "b" }?.step == .failed, "a photo that fails is skipped")
+        expect(j?.items.first { $0.originalID == "c" }?.step == .failed, "a copy whose RAW came back fails the check")
+        expect(store.photos["b"]?.presence == .inLibrary && store.photos["c"]?.presence == .inLibrary, "skipped originals are left alone")
+        expect(store.scriptCopies.count == 1, "title, caption and keywords copied only where there are some")
+        let backups = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("Backup/\(j!.id.uuidString)").path)) ?? []
+        expect(backups.isEmpty, "RAW backups are deleted once each copy passes or fails")
+        e.retryDelete()
+        await waitIdle(e, until: { $0.journal?.phase == .emptying })
+        expect(e.journal?.phase == .emptying, "Delete N originals asks again and moves on")
+        expect(store.deleteCalls.count == 2 && Set(store.deleteCalls[1]) == ["a", "d"], "the retry deletes the same checked originals")
+        e.confirmEmptied()
+        expect(e.emptyMessage == "2 are still in Recently Deleted.", "I've deleted them says how many are still there")
+        store.emptyRecentlyDeleted()
+        e.confirmEmptied()
+        expect(e.finished?.phase == .done, "the run is done once they're gone")
+        expect((e.finished?.freedBytes ?? 0) > 0, "Done shows the space freed")
+        e.finish()
+        expect(e.journal == nil && !FileManager.default.fileExists(atPath: dir.appendingPathComponent("run.json").path), "Done clears the journal")
+        expect(e.nextDay.checks.count == 1 && e.nextDay.checks[0].pairs.count == 2, "the run is kept for the next-day check")
+
+        // Next-day check (S7): an original came back.
+        let copyOfA = e.nextDay.checks[0].pairs.first { $0.originalID == "a" }!.copyID
+        store.photos["a"]?.presence = .inLibrary
+        e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
+        expect(e.nextDay.problem?.originalsBack == ["a"], "the next-day check finds an original that came back")
+        store.photos["a"]?.presence = .gone
+        e.nextDay.dismiss()
+        store.photos[copyOfA]?.hasRAW = false
+        e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
+        expect(e.nextDay.problem == nil, "nothing is shown when all is well")
+
+        // Resume after a crash while adding a copy to Photos: the copy it made is adopted, not made twice.
+        let dir2 = tmp.appendingPathComponent("run2")
+        let s2 = FakePhotoStore(); s2.sampleRAW = raw
+        s2.addOriginal("x"); s2.addOriginal("y")
+        var crashed = RunJournal(items: [item("x"), item("y")], quality: 90)
+        crashed.items[0].step = .creating
+        s2.photos["copy-made-before-crash"] = .init(date: s2.photos["x"]?.date, hasRAW: false, copyOf: "x", filename: crashed.items[0].copyFilename)
+        try? JournalStore(url: dir2.appendingPathComponent("run.json")).save(crashed)
+        let e2 = makeEngine(s2, dir2)
+        expect(e2.needsBanner, "an unfinished run shows the banner on launch")
+        e2.resume()
+        await waitIdle(e2, until: { $0.journal?.phase == .emptying })
+        e2.pause()
+        await waitIdle(e2)
+        expect(e2.journal?.items[0].copyID == "copy-made-before-crash" && s2.createCalls == 1, "resume adopts the half-made copy and converts nothing twice")
+        expect(e2.journal?.phase == .emptying, "resume carries on to the end")
+
+        // Undo after originals were deleted: they must be recovered first.
+        let undo1 = await e2.undo()
+        expect(undo1 == .needsRecovery(originals: 2), "Undo asks to recover deleted originals first")
+        s2.photos["x"]?.presence = .inLibrary; s2.photos["y"]?.presence = .inLibrary
+        let undo2 = await e2.undo()
+        expect(undo2 == .undone(copies: 2), "Undo deletes this run's copies")
+        expect(s2.photos["x"]?.presence == .inLibrary, "Undo leaves the originals as they were")
+        expect(e2.journal == nil, "Undo clears the run")
+
+        // Pause stops after the current photo.
+        let dir3 = tmp.appendingPathComponent("run3")
+        let s3 = FakePhotoStore(); s3.sampleRAW = raw
+        for id in ["p", "q", "r"] { s3.addOriginal(id) }
+        let e3 = makeEngine(s3, dir3)
+        e3.start([item("p"), item("q"), item("r")], quality: 90)
+        e3.pause()
+        await waitIdle(e3)
+        expect(e3.journal?.paused == true && (e3.journal?.processed ?? 3) < 3, "Pause stops after the current photo")
+        expect(s3.deleteCalls.isEmpty, "nothing is deleted while converting")
+        let undo3 = await e3.undo()
+        expect(undo3 == .undone(copies: e3.journal?.copiesMade ?? s3.createCalls), "Undo before deletion removes only copies")
+        expect(s3.deleteCalls.flatMap { $0 }.allSatisfy { $0.hasPrefix("copy-") }, "Undo never deletes an original")
+    }
+
+    static func waitIdle(_ e: RunEngine, until: ((RunEngine) -> Bool)? = nil) async {
+        for _ in 0..<600 {
+            try? await Task.sleep(for: .milliseconds(50))
+            if let until { if until(e) { return } } else if !e.isDriving { return }
+        }
+    }
+
+    // MARK: S2 #5–7
+
+    static func bar(_ tmp: URL) async {
+        let app = AppModel(store: FakePhotoStore(), root: tmp.appendingPathComponent("app"))
+        app.library.show((0..<501).map { item("i\($0)") })
+        app.selection.toggleGroup(app.order)
+        expect(app.bar(macFree: 1 << 40).blocked == "Up to 500 at a time", "over 500 disables Convert")
+        app.selection.clear()
+        app.selection.toggleGroup(Array(app.order.prefix(10)))
+        expect(app.bar(macFree: 1 << 40).blocked == nil, "10 photos can start")
+        expect(app.bar(macFree: 1_000).blocked?.hasPrefix("Needs") == true, "not enough disk says why in one line")
+        app.library.show([item("s1", shared: true), item("s2")])
+        expect(app.order == ["s2"], "Shared Library photos are not shown")
+        app.library.show([item("u1", shared: nil)])
+        app.selection.toggleGroup(app.order)
+        expect(app.bar(macFree: 1 << 40).blocked?.contains("Shared Library") == true, "converting is off when the Shared Library flag is unknown")
+    }
+}

@@ -31,16 +31,24 @@ enum LaunchArgs {
     static var conversionDryRun: Bool { CommandLine.arguments.contains("--conversion-dryrun") }
     static var renderSamples: Bool { CommandLine.arguments.contains("--render-samples") }
     static var p2LibraryScope: Bool { CommandLine.arguments.contains("--p2-library-scope") }
+
+    /// The PoC tabs and probes are development tools. They open instead of the gallery with `--poc`,
+    /// or when any PoC launch argument is given, so the headless checks in CLAUDE.md keep working.
+    static var pocMode: Bool {
+        let a = CommandLine.arguments
+        return a.contains("--poc") || autoScan || labStatus || labCopy || labProbe || labDeleteCopies != nil || labVerify
+            || labClearAlbum || p2MetaScan || p2ConvertProbe || p2Compare || renderSelfTest || conversionDryRun
+            || renderSamples || p2LibraryScope
+    }
 }
 
-@main
-struct RAWMergerApp: App {
+/// The proof-of-concept window: Inventory, Test lab and Render test tabs, plus the headless probes.
+struct PoCRoot: View {
     @StateObject private var inventory = InventoryModel(outputDir: LaunchArgs.outputDir)
     @StateObject private var lab = LabModel(outputDir: LaunchArgs.outputDir)
     @StateObject private var renderLab = RenderLabModel(outputDir: LaunchArgs.outputDir)
 
-    var body: some Scene {
-        WindowGroup("RAW Merger") {
+    var body: some View {
             TabView {
                 InventoryView(model: inventory, lab: lab).tabItem { Text("Inventory") }
                 LabView(model: lab).tabItem { Text("Test lab") }
@@ -88,7 +96,6 @@ struct RAWMergerApp: App {
                     if LaunchArgs.labCopy { lab.refresh(); await lab.createJPEGCopies() }
                     if LaunchArgs.labStatus || LaunchArgs.labCopy || LaunchArgs.labProbe || LaunchArgs.labClearAlbum { lab.refresh(); lab.writeStatus() }
                 }
-        }
     }
 }
 

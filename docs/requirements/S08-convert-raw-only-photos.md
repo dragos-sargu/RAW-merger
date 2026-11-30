@@ -1,6 +1,6 @@
 # S8. Convert RAW-only photos
 
-- **Requirement:** Accepted · **Build:** Planned
+- **Requirement:** Accepted · **Build:** Works
 - **Rests on:** 0009
 - **Screens:** M3 Gallery
 
