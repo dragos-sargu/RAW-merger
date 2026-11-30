@@ -23,8 +23,9 @@ Quality is picked automatically from Settings.
 3. **One progress screen** leads the run to the end: Convert → Check → Delete originals → Empty Recently Deleted →
    Done. Only the current step has words and a button. The Recently Deleted step ends with a confirm button
    ("I've deleted them"): no app can delete from Recently Deleted, so the button records that you did it in Photos
-   and the app checks the originals are gone. Delete originals stays a button you press, and macOS asks
-   (0004). Space and disk problems appear only when they block, as one line at Convert.
+   and the app checks the originals are gone. **Delete originals has no button of its own**: once every copy
+   passed, the app asks to delete the checked originals and macOS shows its own confirmation, which is the only one
+   (0004 item 3). Cancelling it leaves the run waiting on this step, with a Delete originals button to try again. Space and disk problems appear only when they block, as one line at Convert.
 4. **One run at a time, no history.** A run that didn't finish (power cut, quit, a step left undone) shows a banner
    on the gallery until it's resolved: **Resume** or **Undo** (0008's roll back).
 5. **Settings** is the native macOS Settings window (app menu, ⌘,) and holds only Quality (with the comparison,
@@ -55,6 +56,7 @@ Quality is picked automatically from Settings.
 | A backup folder kept for 10 days or a run | Originals stay untouched until the end and Recently Deleted keeps them 30 days; a long-lived copy only uses disk |
 | Tagging with a keyword | Needs the Automation permission for every run; an album needs none |
 | Deleting undone copies permanently | No API; macOS always moves them to Recently Deleted |
+| An in-app Delete originals button before macOS's dialog | Two confirmations for one act; macOS's dialog can't be skipped and already names the count |
 
 ## Consequences
 
