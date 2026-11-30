@@ -32,3 +32,4 @@ Expected after step 2 + emptying those items from Recently Deleted: about 645.7 
 | 2026-11-29 13:40 | Step 2: Viorel deleted the 254 originals and emptied them from Recently Deleted | |
 | 2026-11-29 13:42 | iCloud Photos usage | **642.4 GB** (was 645.7 GB, down 3.3 GB; expected ~3.5 GB) |
 | 2026-11-29 13:45 | Per-photo verify | 254/254 copies present, JPEG-only, same date and favorite, in test album; originals no longer in library |
+| 2026-11-30 14:13 | One-day re-check (`--lab-verify`, read-only) | 252/254 copies present, JPEG-only, same date and favorite. 0 RAWs came back. The other 2 (IMG_6789, IMG_6790) are no longer under the copy's ID, but a single-file HEIC with the same capture time exists for each (1.9 and 2.2 MB, vs 4.0 and 4.5 MB for the tagged copies), so they were replaced, not re-paired. No original is back in the library. |

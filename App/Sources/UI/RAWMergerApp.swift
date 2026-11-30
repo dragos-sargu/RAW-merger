@@ -53,16 +53,18 @@ struct RootView: View {
     }
 }
 
-/// Runs `--app-selftest` or `--screenshots` as soon as the app has launched, whether or not a window opens, writes
+/// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard Self.requested else { return }
         Task { @MainActor in
             if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
             if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            // Read-only PoC check; the PoC window may never open on launch, so it runs here.
+            if LaunchArgs.labVerify { _ = LabModel(outputDir: LaunchArgs.outputDir).verify() }
             try? "done".write(to: LaunchArgs.outputDir.appendingPathComponent("p2-done.txt"), atomically: true, encoding: .utf8)
             NSApp.terminate(nil)
         }
