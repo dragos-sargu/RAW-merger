@@ -5,10 +5,12 @@ struct RAWMergerApp: App {
     @NSApplicationDelegateAdaptor(HeadlessDelegate.self) private var headless
     @StateObject private var app: AppModel
     @StateObject private var preview: QualityPreview
+    @StateObject private var lab: TestLabModel
 
     init() {
         let app = AppModel(store: PhotoKitStore(), root: AppPaths.root)
         _app = StateObject(wrappedValue: app)
+        _lab = StateObject(wrappedValue: TestLabModel(app: app))
         _preview = StateObject(wrappedValue: QualityPreview(library: app.library, store: app.store,
                                                             cache: AppPaths.root.appendingPathComponent("Cache")))
     }
@@ -31,6 +33,13 @@ struct RAWMergerApp: App {
         Settings {
             SettingsView(preview: preview)
         }
+
+        // Development tool, tucked in the Window menu: manual scenarios on the test album, and the PoC tabs.
+        Window("Test Lab", id: "test-lab") {
+            TestLabView(lab: lab)
+        }
+        .keyboardShortcut("l", modifiers: [.command, .option])
+        .defaultSize(width: 1100, height: 760)
     }
 }
 

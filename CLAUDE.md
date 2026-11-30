@@ -105,7 +105,8 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
   in-memory library; never touches Photos; `reports/app-selftest.txt`) and `--screenshots` (draws every screen with the
   app's own views, no Screen Recording; real thumbnails, made-up runs; `reports/screenshots/`). Both write
   `reports/p2-done.txt` and quit. Launch with `open -n` so a running copy doesn't swallow the arguments.
-- `--poc` opens the PoC tabs instead of the gallery.
+- `--poc` opens the PoC tabs instead of the gallery. In the app they are also in Window ▸ Test Lab (⌥⌘L), next to the
+  manual scenarios the owner runs on the test album (step by step, power cut, Undo, next-day check).
 - Headless, read-only PoC checks: `--scan`, `--lab-status`, `--lab-verify`,
   `--p2-meta-scan`, `--p2-library-scope`, `--render-samples`, `--render-selftest`, `--conversion-dryrun`.
   Each writes `reports/p2-done.txt` when finished where noted in `RAWMergerApp.swift`.

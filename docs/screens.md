@@ -36,4 +36,10 @@ flowchart LR
   system appearance; screenshots of the built screens are in the build PR.
 - M6 has no list of skipped photos and why; the journal holds the reasons. Copies that fail their check stay in the
   library (in the converted album) until Undo or by hand. Issues #14 and #15.
-- The PoC tabs open with the `--poc` launch argument (development only).
+- The PoC tabs open with the `--poc` launch argument, or in the Test lab (development only).
+
+## Development tools (not part of the map)
+
+| Window | Reached from | What it does |
+|---|---|---|
+| Test Lab | Window ▸ Test Lab (⌥⌘L) | Runs the real conversion on the photos in the album “RAW-merger Test” only: step by step (stops after each photo and before each step), all at once, or quitting after the first copy to test Resume. Buttons for Next step, Pause, Undo…, I've deleted them, Run next-day check now, Open Photos, and a skip for the 5-minute wait. A table shows each photo's state as Photos has it now (original, journal step, copy, check), with what to look for in Photos at the current step. Its second tab holds the PoC validation tabs. Rests on 0004 item 5. |

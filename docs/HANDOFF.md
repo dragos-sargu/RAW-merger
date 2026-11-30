@@ -37,7 +37,7 @@ test batch. All are GitHub issues.
 | Path | What |
 |---|---|
 | `App/Sources/Core/` | The app's logic: `LibraryIndex` (photos with a RAW), `Selection`, `SpaceEstimate`, `Journal`, `Renderer` (Apple render to tagged HEIC), `PhotoStore` (everything that touches Photos), `RunEngine` (one run, Convert to Done), `NextDayCheck`, `AppModel` |
-| `App/Sources/UI/` | Screens (`GalleryView`, `RunView`, `SettingsView`), the floating glass layer, `AppSelfTest` (`--app-selftest`), `Screenshots` (`--screenshots`), `FakePhotoStore` (in-memory library for both) |
+| `App/Sources/UI/` | Screens (`GalleryView`, `RunView`, `SettingsView`), the floating glass layer, `AppSelfTest` (`--app-selftest`), `TestLab` (Window ▸ Test Lab: manual scenarios on the test album, plus the PoC tabs), `Screenshots` (`--screenshots`), `FakePhotoStore` (in-memory library for both) |
 | `App/Sources/PoC/` | PoC SwiftUI app, opened with `--poc` or any PoC launch argument: `Inventory.swift` (scan), `PairBrowser.swift`, `Lab.swift` (test album flow, `Conversion`), `Phase2.swift` (metadata, album and conversion probes, `ScriptMetadata`), `LibraryScope.swift` (Shared Library flag), `RenderLab.swift` (Render test tab), `RAWMergerApp.swift` (tabs, launch arguments) |
 | `project.yml` | XcodeGen project |
 | `docs/` | Vision, glossary, decisions, requirements, screens, flows, research |
