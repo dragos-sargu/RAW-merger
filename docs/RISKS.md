@@ -8,6 +8,7 @@ Status: **[verified]** tested here, **[docs]** from Apple docs, **[hypothesis]**
 | Item | Carried over? | Affected in this library | Notes |
 |---|---|---|---|
 | Pixels, EXIF, GPS inside the JPEG | Yes, lossless (only an XMP tag is added) | all | **[verified]** |
+| Time zone | Partly. If the RAW has no EXIF offset, the copy gets the one that matches the camera's local time and Photos' moment. A zone you changed by hand in Photos is not kept: the copy shows the camera's | unknown | **[verified]** offset on 246 Fujifilm pairs; not run on a real copy |
 | Date, location, favorite, hidden | Yes, copied via PhotoKit | all | **[verified]** date and favorite on 254 copies |
 | Regular albums | Yes, copy is added to every album the original was in | 194 of 3,165 pairs are in at least one album | **[verified]** for the test album; other albums use the same code |
 | Title, caption, keywords | Yes, via Photos AppleScript (no PhotoKit API) | 0 pairs (26 of 40,522 items in the whole library have any) | Code added, not yet run on a real copy |

@@ -26,6 +26,7 @@ enum AppSelfTest {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         journal(tmp)
+        offsets()
         let samples = sampleFiles(outputDir)
         render(samples, tmp)
         await engine(samples, tmp)
@@ -141,6 +142,20 @@ enum AppSelfTest {
         expect(store.load() == nil, "journal removed")
     }
 
+    // MARK: Time zone
+
+    static func offsets() {
+        let t = Date(timeIntervalSince1970: 1_780_000_000)   // 2026-05-28 20:26:40 UTC
+        expect(Renderer.exifOffset(local: "2026:05:28 23:26:40", capturedAt: t) == "+03:00", "offset ahead of UTC")
+        expect(Renderer.exifOffset(local: "2026:05:28 15:26:40", capturedAt: t) == "-05:00", "offset behind UTC")
+        expect(Renderer.exifOffset(local: "2026:05:29 02:11:40", capturedAt: t) == "+05:45", "offset on a quarter hour")
+        expect(Renderer.exifOffset(local: "2026:05:28 20:26:40", capturedAt: t) == "+00:00", "offset zero")
+        expect(Renderer.exifOffset(local: "2026:05:28 23:26:40", capturedAt: t.addingTimeInterval(0.9)) == "+03:00", "fractions of a second don't matter")
+        expect(Renderer.exifOffset(local: "2026:05:28 23:31:00", capturedAt: t) == nil, "no offset when the times don't line up")
+        expect(Renderer.exifOffset(local: "2026:05:30 20:26:40", capturedAt: t) == nil, "no offset beyond 14 hours")
+        expect(Renderer.exifOffset(local: nil, capturedAt: t) == nil && Renderer.exifOffset(local: "nonsense", capturedAt: t) == nil, "no offset without a readable time")
+    }
+
     // MARK: Render (0009, 0011 item 5b)
 
     struct Samples { var raw: URL?; var edit: URL? }
@@ -180,6 +195,18 @@ enum AppSelfTest {
         expect(tiff?[kCGImagePropertyTIFFModel] as? String == (rawProps[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String,
                "camera model carried over")
         expect((props[kCGImagePropertyOrientation] as? Int ?? 1) == 1, "pixels are upright")
+        // The time zone: the copy's offset puts the camera's local time at the moment Photos has.
+        let local = rawExif?[kCGImagePropertyExifDateTimeOriginal] as? String
+        let utc = DateFormatter()
+        utc.locale = Locale(identifier: "en_US_POSIX"); utc.timeZone = TimeZone(secondsFromGMT: 0); utc.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        if let local, let asUTC = utc.date(from: local) {
+            let zoned = tmp.appendingPathComponent("zoned.HEIC")
+            try? Renderer.renderRAW(raw, quality: 60, capturedAt: asUTC.addingTimeInterval(-2 * 3600), to: zoned)
+            let z = (CGImageSourceCreateWithURL(zoned as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:])[kCGImagePropertyExifDictionary] as? [CFString: Any]
+            let had = rawExif?[kCGImagePropertyExifOffsetTimeOriginal] as? String
+            expect(z?[kCGImagePropertyExifOffsetTimeOriginal] as? String == had ?? "+02:00", "the copy has the capture time's offset, or the one the RAW already had")
+            expect(z?[kCGImagePropertyExifDateTimeOriginal] as? String == local, "adding the offset doesn't change the capture time")
+        }
         let rawData = try? Data(contentsOf: raw), copyData = try? Data(contentsOf: out)
         expect(rawData != copyData, "the copy is not byte-identical to the RAW")
         let lowQ = tmp.appendingPathComponent("q60.HEIC")

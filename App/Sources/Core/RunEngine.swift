@@ -247,13 +247,13 @@ final class RunEngine: ObservableObject {
             if journal!.items[idx].step == .backedUp {
                 if !fm.fileExists(atPath: p.raw.path) { try await store.exportRAW(of: item.originalID, to: p.raw) }
                 let q = journal!.quality
-                let heic = p.heic, raw = p.raw
+                let heic = p.heic, raw = p.raw, capturedAt = item.creationDate
                 if item.hasEdits {
                     let edit = p.dir.appendingPathComponent("\(idx)-edit")
                     try await store.exportRenderedEdit(of: item.originalID, to: edit)
-                    try await Task.detached(priority: .userInitiated) { try Renderer.encodeRenderedEdit(edit, quality: q, to: heic) }.value
+                    try await Task.detached(priority: .userInitiated) { try Renderer.encodeRenderedEdit(edit, quality: q, capturedAt: capturedAt, to: heic) }.value
                 } else {
-                    try await Task.detached(priority: .userInitiated) { try Renderer.renderRAW(raw, quality: q, to: heic) }.value
+                    try await Task.detached(priority: .userInitiated) { try Renderer.renderRAW(raw, quality: q, capturedAt: capturedAt, to: heic) }.value
                 }
                 set(idx) { $0.step = .rendered }
             }
