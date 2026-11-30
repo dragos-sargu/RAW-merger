@@ -19,7 +19,6 @@ flowchart LR
   M3 -->|banner: Resume| M6
   M3 -->|banner: Undo, macOS confirms| M3
   M3 -->|Settings| M12[M12 Settings]
-  M12 -->|View backup| M13[M13 Backup gallery]
 ```
 
 ## Screens
@@ -28,8 +27,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | M3 | Gallery | Launch; Done on M6 | No Photos access (one line + Allow access) / grid by month / selection with floating bar / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month) · Convert → M6 · Settings → M12 · Resume → M6 · Undo… → macOS confirm | Designed (S2, S4, S7, S8) |
 | M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause) / checking (wait) / ready to delete (Delete N originals…) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause · Delete N originals… → macOS confirm · Open Photos · Done → M3 | Designed (S4, S5, S6) |
-| M12 | Settings | Gallery toolbar; ⌘, | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size. RAW backup: on/off, folder, list of backups (date, photos, size, days left of 10) | Choose quality · Choose folder · View → M13 · Delete now → confirm | Designed (S9) |
-| M13 | Backup gallery | View on a backup in M12 | Grid of the backed-up photos; days left | Show in Finder · Delete now → confirm · Close | Designed (S9) |
+| M12 | Settings | Gallery toolbar; ⌘, | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size. RAW backup: on/off, folder | Choose quality · Choose folder | Designed (S9) |
 | M1, M2, M4, M5, M7–M11 | — | Dropped or folded into M3/M6 by 0011 | | | — |
 
 ## Gaps

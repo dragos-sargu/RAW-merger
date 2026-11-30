@@ -10,7 +10,7 @@
 
 ## Acceptance criteria
 
-1. Each photo's RAW (and camera JPEG) is copied to the RAW backup folder before it is converted, when backup is on (default).
+1. Each photo's RAW (and camera JPEG) is copied to the RAW backup folder before it is converted, when backup is on (default). The app deletes the run's backup once its copies passed the check and its originals are in Recently Deleted.
 2. Each copy is one HEIC (Apple render, the quality from Settings, 90 by default) with the RAW's date, camera, lens and GPS, and the original's date, location, favourite, hidden flag, albums, title, caption and keywords.
 3. No copy is byte-identical to a file Photos already has. No original is changed during conversion.
 4. M6 shows "N of M" and a bar; Pause works. The Mac does not sleep while converting.

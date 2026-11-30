@@ -1,4 +1,4 @@
-# S9. Choose the quality and manage backups
+# S9. Choose the quality
 
 - **Requirement:** Accepted · **Build:** Planned
 - **Rests on:** 0009

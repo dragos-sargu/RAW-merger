@@ -25,8 +25,9 @@ Quality is picked automatically from Settings.
 4. **One run at a time, no history.** A run that didn't finish (power cut, quit, a step left undone) shows a banner
    on the gallery until it's resolved: **Resume** or **Undo** (0008's roll back).
 5. **Settings** holds Quality (with the comparison, 0009) and RAW backup (on, folder). Runs use them without asking.
-   **Backups are kept 10 days**, then removed by the app (this replaces 0008's "kept until the owner removes it").
-   Settings lists them (run date, photos, size, days left) with Delete now, and each opens a gallery of its photos.
+   **The RAW backup is temporary**: it protects a run until the copies pass their check and the originals are in
+   Recently Deleted, then the app deletes it. From then on Recently Deleted is the safety net (30 days, restore by
+   hand in Photos). This replaces 0008's "kept until the owner removes it". No backup list in Settings.
 6. **Next-day check** runs by itself; you hear about it only if something's wrong, via a notification and the banner.
 7. Kept from 0010: RAW-only photos in v1; "Delete originals" wording; Automation permission asked only when a run has
    titles or keywords; hidden photos included.
@@ -48,4 +49,4 @@ Stories S1 and S3 rejected; S2, S4–S7 rewritten.
 ## Conflict check
 
 0004 (pick, check, confirm delete): kept, the Progress screen holds each step. 0008 (resume / roll back): kept, via the
-banner; its backup retention changes to 10 days. 0009 (quality setting): kept. 0010: superseded; items 1, 6, 7, 8 carried over.
+banner; the backup is now deleted once the run is safe. 0009 (quality setting): kept. 0010: superseded; items 1, 6, 7, 8 carried over.
