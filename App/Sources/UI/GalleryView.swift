@@ -34,6 +34,10 @@ struct GalleryView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        .sheet(isPresented: Binding(get: { app.keepPrompt != nil }, set: { if !$0 { app.closeKeepPrompt() } })) { KeepAlbumSheet(app: app) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if app.keepPrompt != nil { app.refreshKept() }
+        }
         .alert(app.alert ?? "", isPresented: Binding(get: { app.alert != nil }, set: { if !$0 { app.alert = nil } })) {
             Button("Open Photos") { AppModel.openPhotos() }
             Button("OK", role: .cancel) {}
@@ -141,7 +145,7 @@ struct MonthSection: View {
     let leadingInset: CGFloat
 
     var body: some View {
-        let ids = month.items.map(\.id)
+        let ids = month.items.map(\.id).filter { !app.kept.contains($0) }
         let all = app.selection.allSelected(ids)
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -149,6 +153,7 @@ struct MonthSection: View {
                 Spacer()
                 Button(all ? "Deselect" : "Select") { app.selection.toggleGroup(ids) }
                     .buttonStyle(.link)
+                    .disabled(ids.isEmpty)
                     .accessibilityLabel("\(all ? "Deselect" : "Select") \(month.title)")
             }
             .padding(.leading, leadingInset)
@@ -158,7 +163,7 @@ struct MonthSection: View {
                       spacing: PhotoGrid.spacing) {
                 ForEach(Array(month.items.enumerated()), id: \.element.id) { i, item in
                     let index = offset + i
-                    Tile(item: item, selected: app.selection.contains(item.id), focused: app.selection.focus == index)
+                    Tile(item: item, selected: app.selection.contains(item.id), kept: app.kept.contains(item.id), focused: app.selection.focus == index)
                         .id(item.id)
                         .onTapGesture {
                             app.selection.click(index, in: app.order, shift: NSEvent.modifierFlags.contains(.shift))
@@ -173,6 +178,7 @@ struct MonthSection: View {
 struct Tile: View {
     let item: LibraryItem
     let selected: Bool
+    let kept: Bool
     let focused: Bool
     @State private var image: NSImage?
 
@@ -183,6 +189,17 @@ struct Tile: View {
                 if let image { Image(nsImage: image).resizable().scaledToFill() }
             }
             .clipped()
+            .saturation(kept ? 0 : 1)
+            .opacity(kept ? 0.4 : 1)
+            .overlay(alignment: .bottomLeading) {
+                if kept {
+                    Text("Kept").font(.system(size: 11, weight: .semibold))
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(Color(nsColor: .windowBackgroundColor), in: Capsule())
+                        .padding(6)
+                        .accessibilityHidden(true)
+                }
+            }
             .overlay {
                 if selected {
                     Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
@@ -203,6 +220,7 @@ struct Tile: View {
             .contentShape(Rectangle())
             .accessibilityElement()
             .accessibilityLabel(accessibilityText)
+            .accessibilityHint(kept ? "Kept: it is in the album \(KeepAlbum.title)" : "")
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             .task(id: item.id) { image = await Thumbnails.shared.image(for: item.id) }
     }

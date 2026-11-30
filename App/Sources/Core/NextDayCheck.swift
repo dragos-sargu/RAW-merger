@@ -71,7 +71,8 @@ final class NextDayStore: ObservableObject {
     func deleteOriginalsAgain(store: PhotoStore) async -> Bool {
         guard let p = problem else { return false }
         do {
-            try await store.delete(p.originalsBack)
+            let kept = store.keptIDs() ?? []
+            try await store.delete(p.originalsBack.filter { !kept.contains($0) })
             dismiss()
             return true
         } catch { return false }

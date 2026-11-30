@@ -68,6 +68,21 @@ enum Screenshots {
         app.engine.show(nil)
         app.showingRun = false
 
+        // M3 with kept photos greyed out.
+        store.kept = Set(app.library.ordered.prefix(6).map(\.id))
+        app.refreshKept()
+        await shoot("13-gallery-kept", wait: 4, RootView(app: app))
+        store.kept = nil
+        app.refreshKept()
+
+        // M3's keep album sheet: no album yet, then an album to fill.
+        for (n, kept) in [("11-keep-album-ask", nil), ("12-keep-album-fill", Set<String>())] as [(String, Set<String>?)] {
+            store.kept = kept
+            app.refreshKept()
+            await shoot(n, size: CGSize(width: 520, height: 300), titled: "RAW Merger", KeepAlbumSheet(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        }
+        store.kept = nil
+
         // M3 without Photos access.
         app.library.show([], authorized: false)
         await shoot("3-gallery-no-access", RootView(app: app))

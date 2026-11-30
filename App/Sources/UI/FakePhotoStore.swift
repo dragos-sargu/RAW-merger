@@ -12,6 +12,10 @@ final class FakePhotoStore: PhotoStore {
     /// Copies of these originals get their RAW re-linked (the check must catch it).
     var relinkRAW: Set<String> = []
     var declineNextDelete = false
+    /// The keep album's photos; nil when there is no keep album.
+    var kept: Set<String>?
+    func keptIDs() -> Set<String>? { kept }
+    func createKeepAlbum() async throws { kept = kept ?? [] }
     var scriptMetadata: Set<String> = []
     private(set) var deleteCalls: [[String]] = []
     private(set) var createCalls = 0

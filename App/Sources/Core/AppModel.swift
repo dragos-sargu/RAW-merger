@@ -17,7 +17,8 @@ final class AppModel: ObservableObject {
     let nextDay: NextDayStore
     let store: PhotoStore
 
-    @Published var selection = Selection()
+    /// Kept photos never stay in it, however they got there (click, shift-click, a month's Select, the keyboard).
+    @Published var selection = Selection() { didSet { if !selection.ids.isDisjoint(with: kept) { selection.drop(kept) } } }
     /// M6 Progress instead of M3 Gallery.
     @Published var showingRun = false
     /// A one-time line in the banner, such as after Undo.
@@ -25,14 +26,28 @@ final class AppModel: ObservableObject {
     /// An alert after Undo… couldn't go ahead.
     @Published var alert: String?
 
+    /// Why the keep album sheet is showing.
+    enum KeepPrompt { case firstLaunch, beforeConvert }
+    @Published private(set) var keepPrompt: KeepPrompt?
+    /// The photos in the keep album; nil when there is no keep album.
+    @Published private(set) var keptIDs: Set<String>? { didSet { if !selection.ids.isDisjoint(with: kept) { selection.drop(kept) } } }
+    var kept: Set<String> { keptIDs ?? [] }
+
+    private let defaults: UserDefaults
     private var bag: Set<AnyCancellable> = []
 
-    init(store: PhotoStore, root: URL) {
+    init(store: PhotoStore, root: URL, defaults: UserDefaults = .standard) {
         self.store = store
+        self.defaults = defaults
         library = LibraryIndex(cacheURL: root.appendingPathComponent("library-cache-v2.json"))
         nextDay = NextDayStore(url: root.appendingPathComponent("next-day-checks.json"))
         engine = RunEngine(store: store, journals: JournalStore(url: root.appendingPathComponent("run-journal.json")),
                            workRoot: root.appendingPathComponent("Backup"), nextDay: nextDay)
+        library.onRebuild = { [weak self] in
+            guard let self else { return }
+            let ids = self.store.keptIDs()
+            if ids != self.keptIDs { self.keptIDs = ids }
+        }
         for p in [library.objectWillChange, engine.objectWillChange, nextDay.objectWillChange] {
             p.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         }
@@ -52,6 +67,7 @@ final class AppModel: ObservableObject {
 
     func launch() async {
         await library.start()
+        askToKeepOnce()
         nextDay.runDue(store: store)
     }
 
@@ -81,8 +97,42 @@ final class AppModel: ObservableObject {
         return Bar(summary: s, blocked: blocked)
     }
 
+    // MARK: - The keep album
+
+    /// The first time there is no keep album, asks for one. Later it only comes up at Convert.
+    func askToKeepOnce() {
+        guard library.isAuthorized, store.keptIDs() == nil, !defaults.bool(forKey: "askedToKeep") else { return }
+        defaults.set(true, forKey: "askedToKeep")
+        refreshKept()
+        keepPrompt = .firstLaunch
+    }
+
+    func createKeepAlbum() async throws {
+        try await store.createKeepAlbum()
+        refreshKept()
+    }
+
+    func refreshKept() { keptIDs = store.keptIDs() }
+
+    func closeKeepPrompt() {
+        keepPrompt = nil
+        Task { await library.scan() }
+    }
+
+    /// The owner has nothing to keep: Convert stops asking.
+    func convertWithoutKeeping() {
+        defaults.set(true, forKey: "keepNothing")
+        keepPrompt = nil
+        convert()
+    }
+
     func convert() {
         guard bar().blocked == nil else { return }
+        refreshKept()
+        if (keptIDs ?? []).isEmpty, !defaults.bool(forKey: "keepNothing") {
+            keepPrompt = .beforeConvert
+            return
+        }
         engine.quitAfterNextCopy = false
         engine.start(selectedItems, quality: Self.quality)
         selection.clear()

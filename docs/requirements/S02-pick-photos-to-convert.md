@@ -18,3 +18,5 @@
 6. Convert starts at once with the quality from Settings; there is no review step.
 7. If the run can't start (not enough disk for the backup and downloads), the bar says why in one line.
 8. About 2 s after the selection stops changing, the originals of the newest selected photos not yet on the Mac start downloading through Photos, at most 20 photos or 1 GB at a time; deselected photos' downloads are cancelled. The app writes no files of its own for this (0012).
+9. Proposed (0015): photos in the keep album are greyed out with a "Kept" label, and click, shift-click, a month's Select and the keyboard never select them.
+10. Proposed (0015): without a keep album, a sheet asks for one on the first launch. Convert asks while the album is missing or empty, until "Convert without keeping any".

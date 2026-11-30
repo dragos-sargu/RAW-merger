@@ -10,6 +10,9 @@ struct Selection: Equatable {
     private(set) var focus: Int?
 
     var count: Int { ids.count }
+
+    /// Takes photos out of the selection, such as the kept ones.
+    mutating func drop(_ gone: Set<String>) { if !ids.isDisjoint(with: gone) { ids.subtract(gone) } }
     func contains(_ id: String) -> Bool { ids.contains(id) }
 
     /// Click toggles one photo; shift-click selects everything from the last clicked photo to this one.
