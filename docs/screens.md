@@ -14,7 +14,8 @@ The PoC tabs (Inventory, Test lab, Render test) are development tools, not part 
 
 ```mermaid
 flowchart LR
-  M3[M3 Gallery] -->|select, Convert| M6[M6 Progress]
+  P[Photos ▸ Share ▸ RAW Merger] -->|photos selected| M3[M3 Gallery]
+  M3 -->|select, Convert| M6[M6 Progress]
   M6 -->|Done| M3
   M6 -->|Cancel…, macOS confirms| M3
   M3 -->|banner: Resume| M6
@@ -27,8 +28,8 @@ flowchart LR
 
 | ID | Screen | Reached from | States | Actions → goes to | Status |
 |---|---|---|---|---|---|
-| M3 | Gallery | Launch; Done on M6 | No toolbar. No Photos access (one line + Allow access) / first scan: photos appear as they're found, newest first, with a small floating “Finding more photos with a RAW… N%” line / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month, arrows + shift + space) · Convert → M6 · Resume → M6 · Undo… → macOS confirm · next-day banner: Delete N again → macOS confirm, OK | Built (S2, S4, S7, S8) |
-| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause, Cancel…) / checking (wait, Cancel…) / cancelling (macOS asks to delete N copies; then back to M3 with a notice) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause / Continue · Cancel… → macOS confirm → M3 (Planned, 0012) · macOS delete dialog (automatic after Check) · Delete N originals (after Don't Allow) · Open Photos · I've deleted them · Done → M3 | Built (S4, S5, S6) |
+| M3 | Gallery | Launch; Done on M6; Photos ▸ Share ▸ RAW Merger (0013, Planned) | No toolbar. No Photos access (one line + Allow access) / first scan: photos appear as they're found, newest first, with a small floating “Finding more photos with a RAW… N%” line / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: "Selected N of M photos from Photos" (0013) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month, arrows + shift + space) · Convert → M6 · Resume → M6 · Undo… → macOS confirm · next-day banner: Delete N again → macOS confirm, OK | Built (S2, S4, S7, S8) |
+| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause, Cancel…) / checking (Cancel…) / cancelling (macOS asks to delete N copies; then back to M3 with a notice) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause / Continue · Cancel… → macOS confirm → M3 (Planned, 0012) · macOS delete dialog (automatic after Check) · Delete N originals (after Don't Allow) · Open Photos · I've deleted them · Done → M3 | Built (S4, S5, S6) |
 | M12 | Settings | App menu, ⌘, (own window) | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size and share of the RAW; loading; can't render a sample | Choose quality · drag a crop to move the spot · Use another photo (next recent pair) | Built (S9) |
 | M1, M2, M4, M5, M7–M11 | — | Dropped or folded into M3/M6 by 0011 | | | — |
 
@@ -45,4 +46,4 @@ flowchart LR
 
 | Window | Reached from | What it does |
 |---|---|---|
-| Test Lab | Window ▸ Test Lab (⌥⌘L) | Runs the real conversion on the photos in the album “RAW-merger Test” only: step by step (stops after each photo and before each step), all at once, or quitting after the first copy to test Resume. Buttons for Next step, Pause, Undo…, I've deleted them, Run next-day check now, Open Photos, and a skip for the 5-minute wait. A table shows each photo's state as Photos has it now (original, journal step, copy, check), with what to look for in Photos at the current step. Its second tab holds the PoC validation tabs. Rests on 0004 item 5. |
+| Test Lab | Window ▸ Test Lab (⌥⌘L) | Runs the real conversion on the photos in the album “RAW-merger Test” only: step by step (stops after each photo and before each step), all at once, or quitting after the first copy to test Resume. Buttons for Next step, Pause, Undo…, I've deleted them, Run next-day check now, Open Photos. A table shows each photo's state as Photos has it now (original, journal step, copy, check), with what to look for in Photos at the current step. Its second tab holds the PoC validation tabs. Rests on 0004 item 5. |
