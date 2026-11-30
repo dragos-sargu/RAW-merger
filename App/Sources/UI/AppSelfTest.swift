@@ -179,6 +179,7 @@ enum AppSelfTest {
         store.sampleRAW = raw
         store.sampleEdit = samples.edit
         for id in ["a", "b", "c", "d"] { store.addOriginal(id) }
+        store.photos["a"]?.favorite = true
         store.failExport = ["b"]
         store.relinkRAW = ["c"]
         store.scriptMetadata = ["a"]
@@ -192,6 +193,13 @@ enum AppSelfTest {
         expect(j?.items.first { $0.originalID == "b" }?.step == .failed, "a photo that fails is skipped")
         expect(j?.items.first { $0.originalID == "c" }?.step == .failed, "a copy whose RAW came back fails the check")
         expect(store.photos["b"]?.presence == .inLibrary && store.photos["c"]?.presence == .inLibrary, "skipped originals are left alone")
+        let copyA = j?.items.first { $0.originalID == "a" }?.copyID
+        expect(copyA.flatMap { store.photos[$0]?.favorite } == true, "a favourite original's copy is a favourite")
+        if let copyA {
+            store.photos[copyA]?.favorite = false
+            expect(store.check(copyID: copyA, against: "a").contains("Different favourite"), "the check catches a lost favourite")
+            store.photos[copyA]?.favorite = true
+        }
         expect(store.scriptCopies.count == 1, "title, caption and keywords copied only where there are some")
         let backups = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("Backup/\(j!.id.uuidString)").path)) ?? []
         expect(backups.isEmpty, "RAW backups are deleted once each copy passes or fails")

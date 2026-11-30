@@ -2,7 +2,7 @@ import Foundation
 
 /// An in-memory Photos library for the self-test and the screenshots. Never touches the real library.
 final class FakePhotoStore: PhotoStore {
-    struct Photo { var date: Date?; var hasRAW: Bool; var presence: PrivatePhotos.Presence = .inLibrary; var copyOf: String?; var filename = "" }
+    struct Photo { var date: Date?; var hasRAW: Bool; var favorite = false; var presence: PrivatePhotos.Presence = .inLibrary; var copyOf: String?; var filename = "" }
 
     var photos: [String: Photo] = [:]
     /// A RAW file on disk that every export hands out.
@@ -41,7 +41,9 @@ final class FakePhotoStore: PhotoStore {
         guard Renderer.hasTag(file) else { throw PhotoStoreError.noPlaceholder }
         createCalls += 1
         let id = "copy-\(nextID)"; nextID += 1
-        photos[id] = Photo(date: photos[originalID]?.date, hasRAW: relinkRAW.contains(originalID), copyOf: originalID, filename: filename)
+        var copy = Photo(date: photos[originalID]?.date, hasRAW: relinkRAW.contains(originalID), copyOf: originalID, filename: filename)
+        copy.favorite = photos[originalID]?.favorite ?? false   // as PhotoKitStore sets req.isFavorite
+        photos[id] = copy
         return id
     }
 
@@ -53,7 +55,10 @@ final class FakePhotoStore: PhotoStore {
 
     func check(copyID: String, against originalID: String) -> [String] {
         guard let c = photos[copyID], c.presence == .inLibrary else { return ["The copy is missing"] }
-        return c.hasRAW ? ["The RAW came back on the copy"] : []
+        var problems: [String] = []
+        if c.hasRAW { problems.append("The RAW came back on the copy") }
+        if c.favorite != (photos[originalID]?.favorite ?? false) { problems.append("Different favourite") }
+        return problems
     }
 
     func delete(_ ids: [String]) async throws {
